@@ -12,6 +12,7 @@ import subprocess
 import sys
 import unicodedata
 import urllib.parse
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -268,6 +269,37 @@ def nested_repo_dirs(root: Path, skip_dot: bool = True) -> tuple[Path, ...]:
 
 _ignored_cache: "dict[Path, frozenset[str]]" = {}
 
+# 감사 한 번(run_audit)의 실행 동안만 켜는 기억. 감사는 실행 중에 파일을 바꾸지 않으므로
+# 순회 결과와 링크 대상 판정의 폴더 목록을 다시 읽지 않는다. 꺼져 있으면 매번 디스크를 읽는다.
+_run_cache: "dict | None" = None
+
+
+@contextmanager
+def run_cache():
+    """with 블록 안에서 walk_paths의 결과와 locate_target의 폴더 목록을 기억한다."""
+    global _run_cache
+    outer = _run_cache
+    if outer is None:
+        _run_cache = {}
+    try:
+        yield
+    finally:
+        _run_cache = outer
+
+
+def _folder_entries(folder: Path) -> "dict[str, Path] | None":
+    """폴더의 항목 이름 -> 경로. 목록을 읽지 못하면 None."""
+    key = ("entries", str(folder))
+    if _run_cache is not None and key in _run_cache:
+        return _run_cache[key]
+    try:
+        entries = {entry.name: entry for entry in folder.iterdir()}
+    except OSError:
+        entries = None
+    if _run_cache is not None:
+        _run_cache[key] = entries
+    return entries
+
 
 def _git_out(root: Path, args: "list[str]") -> "bytes | None":
     """git 명령의 표준 출력. git이 없거나 실패하면 None."""
@@ -388,6 +420,9 @@ def walk_paths(root: Path, skip_dot: bool = True) -> "list[Path]":
     폴더, 중첩 레포, 심볼릭 링크와 정션, git 무시 폴더)를 내려가기 전에
     가지친다. 그 아래 항목은 열거하지 않는다. skip_dot은 is_excluded에 넘긴다.
     """
+    key = ("walk", str(root), skip_dot)
+    if _run_cache is not None and key in _run_cache:
+        return list(_run_cache[key])
     found: "list[Path]" = []
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         d = Path(dirpath)
@@ -401,7 +436,10 @@ def walk_paths(root: Path, skip_dot: bool = True) -> "list[Path]":
         dirnames[:] = keep
         found.extend(d / name for name in filenames
                      if not is_excluded(root, d / name, skip_dot))
-    return sorted(found)
+    found.sort()
+    if _run_cache is not None:
+        _run_cache[key] = tuple(found)
+    return found
 
 
 def iter_md_files(root: Path):
@@ -647,9 +685,8 @@ def locate_target(
     current = root
     verdict = "exact"
     for part in rel.parts:
-        try:
-            entries = {entry.name: entry for entry in current.iterdir()}
-        except OSError:
+        entries = _folder_entries(current)
+        if entries is None:
             # 목록 불가(부재 또는 접근 불가)는 정적 감사 관점에서 해당 경로
             # 성분이 없는 것으로 본다. 환경성 오류의 구분은 정적 도구 범위 밖.
             return _via_link(root, raw)

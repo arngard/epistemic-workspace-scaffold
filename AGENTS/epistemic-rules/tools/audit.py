@@ -186,8 +186,15 @@ def run_audit(root: Path) -> "list[Finding]":
     """모든 검사를 순서대로 실행해 Finding 리스트를 모은다.
 
     입출력, 종료 코드와 분리된 순수 오케스트레이션 - 단위 테스트가 이 함수를
-    직접 호출해 결과를 검증할 수 있다.
+    직접 호출해 결과를 검증할 수 있다. 실행 동안 순회 결과와 폴더 목록을
+    기억해 검사들이 함께 쓴다(_audit_core.run_cache).
     """
+    from _audit_core import run_cache
+    with run_cache():
+        return _run_checks(root)
+
+
+def _run_checks(root: Path) -> "list[Finding]":
     # 검사 모듈을 불러올 때 생긴 예외도 진입점에서 처리한다.
     from audit_bundle import check_bundle_identity, check_source_tags
     from audit_content import check_size, check_temporality_mix, check_ascii_punctuation
