@@ -151,11 +151,12 @@ for f in "$@"; do
     [ -f "$f" ] || continue
     name=${f##*/}
     case $name in _*) continue ;; esac
+    # 검사 출력은 UTF-8로 받는다. Windows의 Python은 파이프 출력에 로캘 인코딩을 쓴다.
     # git이 훅에 넘긴 GIT_ 변수(GIT_INDEX_FILE, GIT_DIR 등)를 지운다. 검사가 임시 레포에서
     # git을 돌릴 때 이 레포의 색인을 건드리지 않게 한다. 이름 패턴으로 좁혀 unset에 넘긴다.
     res=$(cd "$root" &&
         unset $(env | LC_ALL=C sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p') &&
-        $py -B "$f" "$root" </dev/null 2>&1)
+        PYTHONIOENCODING=utf-8 $py -B "$f" "$root" </dev/null 2>&1)
     status=$?
     if [ "$status" -ne 0 ]; then
         printf '%s\n' "$res" >&2
