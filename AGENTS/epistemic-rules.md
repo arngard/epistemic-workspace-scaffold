@@ -16,7 +16,7 @@ tags: [규칙, epistemic-rules]
 
 되돌리기 어렵거나 문서의 신뢰를 해치는 소수만 둔다(많아지면 지켜지지 않는다). 데이터 안전 항목의 근거 원리는 [원본 보호 원칙](epistemic-rules/original-protection-principle.md).
 
-- **`main` 브랜치에 직접 커밋하지 않는다** (ref: [브랜치 전략](epistemic-rules/branch-strategy.md)).
+- **`main` 브랜치에 직접 커밋하지 않는다** (ref: [브랜치 전략](epistemic-rules/branch-strategy.md)). 원격 `main`을 받으며 생기는 머지 커밋은 이에 들지 않는다.
 - **`epistemic-structure/`와 `worklog/` 파일을 사람 확인 없이 삭제하거나 대폭 재편하지 않는다.**
 - **다른 브랜치를 `main` 같은 주요 공유 브랜치에 합치는 머지는 사용자의 명시적 결정을 받은 뒤에만 한다.** 그 브랜치에 반영하기 전에 사용자가 커밋 내용을 확인할 수 있어야 한다. 원격 `main`을 로컬 `main`에 합치는 머지와, 원격과 충돌이 없는 `main` 푸시는 묻지 않고 한다. 작업 브랜치의 커밋과 푸시는 [단위 작업 흐름](epistemic-rules/unit-task-workflow.md)을 따른다.
 - **추측으로 문서를 채우지 않는다.** 논의되지 않은 내용을 확정된 것처럼 적지 않는다.
