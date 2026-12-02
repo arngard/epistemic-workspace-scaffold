@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-03
-date modified: 2026-11-22
+date modified: 2026-12-02
 tags: [agents, 워크스페이스, 운영, epistemic-rules]
 description: 진행 중 멈추는 자리, 상위 지시 아래 자식 단위의 경계, 작업 중 드러난 하위 이슈와 검토 지적의 처분, 반복 작업에서 이어 가는 방식
 ---
@@ -11,7 +11,7 @@ description: 진행 중 멈추는 자리, 상위 지시 아래 자식 단위의 
 
 ## 멈추는 자리
 
-멈추고 묻는 자리는 셋이다. 되돌리기 어려운 일(요지 ["비협상 게이트"](../../epistemic-rules.md), [원본 보호 원칙](../original-protection-principle.md), [working-principles.md](../working-principles.md) "4. 목표 주도 실행"의 구조 변경 검토), 공유 기준선(main으로의 머지와 푸시, 종료 흐름의 사용자 검토)과 사용자 결정 영역(규범이 사용자 확인을 명시한 자리 포함), 공개 경계(비공개 정보가 공개 쪽으로 넘어가는 일. [workflow.md](../workflow.md) "하위 프로젝트 편집")다. 작업 목표에 드는 일이면 그 밖의 자리에서는 멈추지 않는다. 목표나 전제가 불확실할 때와 목표 안의 모호한 판정은 [working-principles.md](../working-principles.md) "1. 넘겨짚지 않는다"대로 다룬다.
+멈추고 묻는 자리는 셋이다. 되돌리기 어려운 일(요지 ["비협상 게이트"](../../epistemic-rules.md), [원본 보호 원칙](../original-protection-principle.md), [working-principles.md](../working-principles.md) "4. 목표 주도 실행"의 구조 변경 검토), 공유 기준선(다른 브랜치를 main에 합치는 머지, 종료 흐름의 사용자 검토)과 사용자 결정 영역(규범이 사용자 확인을 명시한 자리 포함), 공개 경계(비공개 정보가 공개 쪽으로 넘어가는 일. [workflow.md](../workflow.md) "하위 프로젝트 편집")다. 작업 목표에 드는 일이면 그 밖의 자리에서는 멈추지 않는다. 목표나 전제가 불확실할 때와 목표 안의 모호한 판정은 [working-principles.md](../working-principles.md) "1. 넘겨짚지 않는다"대로 다룬다.
 
 ## 상위 지시 아래의 자식 단위
 
