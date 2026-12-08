@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-08
+date modified: 2026-12-09
 tags: [규칙, 도구, epistemic-rules]
 ---
 
@@ -26,7 +26,7 @@ tags: [규칙, 도구, epistemic-rules]
 
 - 임계값은 공용 인프라 `tools/_audit_core.py` 상단의 상수이고 상류가 운영하며 조정한다. 상속한 레포(레포지토리)는 이 상수를 고치지 않는다(항목 30). 다른 값이 필요하면 경고를 의식적으로 수용하거나 상류에 변경을 제안한다.
 - `.tmp/`는 에이전트의 임시 작업 공간이다. gitignore 대상이며 감사에서 제외된다.
-- 실행: `python3 AGENTS/epistemic-rules/tools/audit.py .`는 새 세션 시작 시와 main으로 들어오는 머지 커밋 시에 돈다. 새 세션 시작 시에는 아래 "세션 시작 요약 스크립트"가 (see: [session-boundaries.md](session-boundaries.md) "세션 시작"), main 머지 커밋 시에는 커밋 전 훅과 머지 커밋 전 훅이 실행하고, 통과하면 이어서 자손의 main 머지 검사([main-merge-checks.md](main-merge-checks.md))를 돌린다 (see: [commit-hook.md](folder-index/commit-hook.md)). 일반 커밋과 main이 아닌 브랜치의 머지에서는 돌지 않는다. 훅을 거치지 않는 머지(PR 머지 등)의 앞뒤와 감사 결과를 직접 볼 때 말고는 답변마다 따로 돌리지 않는다. 오래 걸릴 수 있는 검증은 커밋과 한 명령으로 묶지 않는다. 묶으면 검증이 끝날 때까지 커밋과 응답이 밀린다.
+- 실행: `python3 AGENTS/epistemic-rules/tools/audit.py .`는 새 세션 시작 시와 main으로 들어오는 머지 커밋 시에 돈다. 새 세션 시작 시에는 세션 시작 요약 [session_brief.py](tools/session_brief.py)가 (see: [session-boundaries.md](session-boundaries.md) "세션 시작", [session-brief-extensions.md](session-brief-extensions.md) "실행과 출력"), main 머지 커밋 시에는 커밋 전 훅과 머지 커밋 전 훅이 실행하고, 통과하면 이어서 자손의 main 머지 검사([main-merge-checks.md](main-merge-checks.md))를 돌린다 (see: [commit-hook.md](folder-index/commit-hook.md)). 일반 커밋과 main이 아닌 브랜치의 머지에서는 돌지 않는다. 훅을 거치지 않는 머지(PR 머지 등)의 앞뒤와 감사 결과를 직접 볼 때 말고는 답변마다 따로 돌리지 않는다. 오래 걸릴 수 있는 검증은 커밋과 한 명령으로 묶지 않는다. 묶으면 검증이 끝날 때까지 커밋과 응답이 밀린다.
 - 강제력: 훅은 위반과 실행 오류(종료 코드는 docstring)에 main 머지 커밋을 막고 경고는 통과시킨다. 경고는 사람이나 LLM의 판단이 필요한 신호라 기계적으로 차단하지 않는다. 경고는 방치하면 쌓이므로 감사 시 훑어 정리(수정)하거나 의식적으로 수용(현 상태가 맞다고 판단)한다.
 
 ## 색인 생성 스크립트
