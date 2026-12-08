@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-21
-date modified: 2026-11-23
+date modified: 2026-12-08
 tags: [규칙, 도구, 설치, epistemic-rules]
 description: 워크스페이스가 기대는 환경(클론 설정, 실행 환경)의 설치 명세, 세션마다 하는 점검, 세션 시작의 갱신 알림부터 동의와 적용까지의 갱신 흐름, 처음 설치
 ---
@@ -30,6 +30,13 @@ description: 워크스페이스가 기대는 환경(클론 설정, 실행 환경
 6. 사용자가 없는 세션(예약 작업, 비대화형 실행, 서브에이전트)에서는 적용하지도, 멈춰서 묻지도 않는다. 요약의 알림만 남긴다.
 
 설치기가 모르는 유형의 항목(이 브랜치의 설치기가 명세보다 낡았을 때)은 "도구가 명세보다 낡았다"로 알리고 적용하지 않는다. main을 받은 뒤 다시 본다.
+
+## 설치기
+
+[tools/setup.py](tools/setup.py)가 명세의 항목을 점검하고 적용한다. 공용 로직은 [tools/_setup_core.py](tools/_setup_core.py)에 있고, 세션 시작 요약이 같은 모듈로 "환경 갱신" 절을 낸다.
+
+- 실행: AI가 `python3 -B AGENTS/epistemic-rules/tools/setup.py <status|check|plan|apply> .`로 부른다. 인자, 출력, 종료 코드는 docstring에 있다.
+- 시험은 홈(`HOME`, `USERPROFILE`)을 임시 폴더로 바꿔 `status`, `check`, `plan`이 아무것도 쓰지 않음을 확인한다.
 
 ## 처음 설치
 

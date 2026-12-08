@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-01
+date modified: 2026-12-08
 tags: [agents, 도구, 환경, IDE, epistemic-rules]
 ---
 
@@ -35,4 +35,4 @@ tags: [agents, 도구, 환경, IDE, epistemic-rules]
 
 ## 세션 시작 훅
 
-세션 시작 요약([tools.md](tools.md) "세션 시작 요약 스크립트")은 도구의 세션 시작 훅이 실행하게 한다. 규범이 실행을 요구하는 문장보다 훅이 확실하게 지켜진다. 훅 설정에는 스크립트를 부르는 명령만 두고 절차 내용은 적지 않는다 - 절차의 SSOT는 [session-boundaries.md](session-boundaries.md) "세션 시작"이고, 요약 머리말이 그 절을 가리킨다. 훅이 없는 도구에서는 그 절의 문장대로 모델이 스크립트를 직접 실행한다. 도구마다 훅을 거는 자리, 실행 조건, 주입 길이, 셸과 제한 시간, 인스턴스가 고칠 수 있는 인자는 [session-start-hook.md](tool-environment/session-start-hook.md)에 있고, 훅 명령이나 훅 인자, 요약 출력 형식을 고칠 때 읽는다.
+세션 시작 요약([session-brief-extensions.md](session-brief-extensions.md) "실행과 출력")은 도구의 세션 시작 훅이 실행하게 한다. 규범이 실행을 요구하는 문장보다 훅이 확실하게 지켜진다. 훅 설정에는 스크립트를 부르는 명령만 두고 절차 내용은 적지 않는다 - 절차의 SSOT는 [session-boundaries.md](session-boundaries.md) "세션 시작"이고, 요약 머리말이 그 절을 가리킨다. 훅이 없는 도구에서는 그 절의 문장대로 모델이 스크립트를 직접 실행한다. 도구마다 훅을 거는 자리, 실행 조건, 주입 길이, 셸과 제한 시간, 인스턴스가 고칠 수 있는 인자는 [session-start-hook.md](tool-environment/session-start-hook.md)에 있고, 훅 명령이나 훅 인자, 요약 출력 형식을 고칠 때 읽는다.
