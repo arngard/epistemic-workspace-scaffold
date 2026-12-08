@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-03
-date modified: 2026-11-28
+date modified: 2026-12-09
 tags: [규칙, epistemic-rules]
 description: 루트 상류 묶음의 상황별 읽기 목록(작업, 상황, 확인). 작업을 시작할 때와 작업의 종류나 상황이 바뀔 때 연다
 ---
@@ -21,6 +21,7 @@ description: 루트 상류 묶음의 상황별 읽기 목록(작업, 상황, 확
 - 외부 협업 시스템에 글 쓸 때 -> [외부 소통 규약](external-communication.md)
 - 폴더 배치, 구현 프로젝트 등록 -> [워크스페이스 구조](workspace-and-project-structure.md)
 - 상속된 규범, 절차의 변경이나 특수화를 도출했을 때 -> [상속 자산 특수화](instance-specialization.md)
+- 상류를 머지해 흡수할 때 -> [상속 자산 특수화](instance-specialization.md) "상류 흡수의 의미 정합"
 - 공용 태그를 작성하거나 마주칠 때 -> [공용 태그 형식](agent-tag-format.md)
 - 서브에이전트 호출, 감사자 확장 -> [서브에이전트 역할](agent-roles.md)
 - 감사 스크립트 실행 -> [감사 도구](tools.md)
