@@ -1,13 +1,19 @@
 ---
 date created: 2026-11-22
-date modified: 2026-11-22
+date modified: 2026-12-08
 tags: [규칙, 도구, epistemic-rules]
-description: 자손이 상류 도구를 고치지 않고 세션 시작 요약에 고유 항목을 더하는 확장의 자리와 계약
+description: 세션 시작 요약 스크립트의 실행과 출력, 자손이 상류 도구를 고치지 않고 요약에 고유 항목을 더하는 확장의 자리와 계약
 ---
 
-# 세션 시작 요약 확장
+# 세션 시작 요약과 확장
 
-자손 레포(레포지토리)가 상류 도구를 고치지 않고 세션 시작 요약([tools.md](tools.md) "세션 시작 요약 스크립트")에 고유 항목(머신 환경 같은 세션 내내 걸리는 사실)을 더하는 자리와 계약이다. 확장을 만들거나 고칠 때 읽는다.
+[tools/session_brief.py](tools/session_brief.py)는 [session-boundaries.md](session-boundaries.md) "세션 시작" 1-5단계에서 판단이 필요 없는 부분을 모아 요약 하나로 낸다. 무엇을 모으는지는 그 절이 정하고, 구현과 종료 코드는 스크립트 docstring에 있다. 자손 레포(레포지토리)는 상류 도구를 고치지 않고 확장으로 요약에 고유 항목(머신 환경 같은 세션 내내 걸리는 사실)을 더한다. 확장을 만들거나 고칠 때 아래 "자리"와 "계약"을 읽는다.
+
+## 실행과 출력
+
+- 실행: `python3 AGENTS/epistemic-rules/tools/session_brief.py .`. `--merges N`은 최근 머지 건수(기본 5), `--no-fetch`는 원격 조회 생략, `--no-audit`는 형식 감사 생략이다. `--hook-json`은 같은 요약을 세션 시작 훅의 JSON 출력으로 감싼다.
+- 출력: 첫 줄이 `[session-brief]`와 레포 이름이고 9,000자 안으로 자른다. 세션 시작 훅이 주입할 수 있는 길이 안에 들게 하려는 것이다 (see: [session-start-hook.md](tool-environment/session-start-hook.md)).
+- 신뢰: 세션 시작 훅이 있으면 세션마다 레포의 확장 코드가 자동으로 실행되므로, 신뢰하지 않는 레포에서는 세션을 열거나 요약을 실행하지 않는다.
 
 ## 자리
 
