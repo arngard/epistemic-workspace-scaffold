@@ -13,7 +13,7 @@ tags: [agents, 규칙, 문서관리, epistemic-rules]
   - 하루에 여러 건이 쌓이는 영역은 시각 확장 `yyyy-MM-ddTHH-mm` 프리픽스를 쓸 수 있다.
   - 파일명의 공백은 마크다운 링크 대상에서 `%20`으로 쓴다 - 이 워크스페이스의 링크 표기와 감사 도구는 링크 대상에 공백을 허용하지 않는다.
   - 워크스페이스 밖에 사용자 확인용으로 만드는 날짜 딸린 파일(목록, 보고 등)도 날짜를 앞에 두고 띄어 쓴 제목을 잇는 같은 형식으로 짓는다(예: `2026-10-24 검토 목록.md`).
-- 현재적 문서: 현재 상태를 반영하는 문서. 온톨로지 정의, 유효한 전략과 결정, 설계 명세, 규약 등. 파일명에 날짜를 달지 않고, 내용이 바뀌면 즉시 갱신한다.
+- 현재적 문서: 현재 상태를 반영하는 문서. 온톨로지 정의, 유효한 전략과 결정, 명세, 규약 등. 파일명에 날짜를 달지 않고, 내용이 바뀌면 즉시 갱신한다.
 
 front matter의 `date created`, `date modified`는 두 종류 모두에 붙는다(ref: [communication.md](communication.md) "문서 작성 스타일"). 날짜 프리픽스는 그와 별개로, 시간 고정 여부를 파일명에서 즉시 식별하게 하는 표식이다. 현재적 문서의 갱신 이력은 front matter가, 히스토리 문서의 기준 시점은 파일명 프리픽스가 가리킨다.
 
@@ -38,7 +38,7 @@ front matter의 `date created`, `date modified`는 두 종류 모두에 붙는�
 
 표준 문서 유형의 시간성은 개별 판단에 맡기지 않고 아래로 확정한다.
 
-- 현재적 문서: AGENTS.md와 `AGENTS/` 산하 에이전트 지침 전부, 도구가 형식을 정하는 지침 파일(파일 범위는 [writing-style.md](writing-style.md) "도구 전용 설정 파일 예외"), `epistemic-structure/ontology/` 정의, `epistemic-structure/knowledge/` 노드(현재 상태 서술), `epistemic-structure/strategy/`의 유효한 전략과 결정 문서, `epistemic-structure/architecture/` 명세, 모든 폴더 디스크립터(폴더의 정체와 규범), 부모 문서(`X.md`, 같은 이름 폴더의 소개), 폴더 색인과 그 원본 `INDEX.yaml`(현재 인벤토리), `worklog/TASK_TREE.md`(현재와 가까운 전후의 작업 상태를 표현하며 이력 보관소가 아니다), `worklog/STATUS.md`(상태 레지스트리).
+- 현재적 문서: AGENTS.md와 `AGENTS/` 산하 에이전트 지침 전부, 도구가 형식을 정하는 지침 파일(파일 범위는 [writing-style.md](writing-style.md) "도구 전용 설정 파일 예외"), `epistemic-structure/ontology/` 정의, `epistemic-structure/knowledge/` 노드(현재 상태 서술), `epistemic-structure/strategy/`의 유효한 전략과 결정 문서, `epistemic-structure/specification/` 명세, 모든 폴더 디스크립터(폴더의 정체와 규범), 부모 문서(`X.md`, 같은 이름 폴더의 소개), 폴더 색인과 그 원본 `INDEX.yaml`(현재 인벤토리), `worklog/TASK_TREE.md`(현재와 가까운 전후의 작업 상태를 표현하며 이력 보관소가 아니다), `worklog/STATUS.md`(상태 레지스트리).
 - 히스토리 문서: 날짜 프리픽스가 붙는 모든 문서(데일리, 먼슬리 리포트, 시점 분석, 벤치마크 기록), 현재적 노드에서 분리된 동반 로그 파일, `reference/` raw 자료(immutable).
 
 ## 날짜 프리픽스의 의미와 종결 신호

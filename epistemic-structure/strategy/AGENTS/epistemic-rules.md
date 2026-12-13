@@ -8,7 +8,7 @@ tags: [strategy, epistemic-rules]
 
 ## 정의
 
-우리의 결정과 그 근거. 기각된 대안, 설계 원칙의 이유, 선택의 배경. 질문 형태는 "왜 이렇게 하기로 했는가"다. 외부 사실과 환경 정보는 [knowledge/](../../knowledge/AGENTS.md)에, 최종 설계 명세는 [architecture/](../../architecture/AGENTS.md)에 둔다.
+우리의 결정과 그 근거. 기각된 대안, 설계 원칙의 이유, 선택의 배경. 질문 형태는 "왜 이렇게 하기로 했는가"다. 외부 사실과 환경 정보는 [knowledge/](../../knowledge/AGENTS.md)에, 적용 중인 명세는 [specification/](../../specification/AGENTS.md)에 둔다.
 
 ## 작성 스타일
 

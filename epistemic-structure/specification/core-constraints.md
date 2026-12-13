@@ -1,7 +1,7 @@
 ---
 date created: 2026-04-18
 date modified: 2026-11-07
-tags: [architecture, 제약]
+tags: [specification, 제약]
 description: 프로젝트 전반에 걸리는 핵심 설계 제약
 ---
 

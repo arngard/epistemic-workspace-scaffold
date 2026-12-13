@@ -69,7 +69,7 @@ IMPORT_LINE_RE = re.compile(r"^@(?!\[)(\S+)$")
 SKELETON_DIRS = {
     ".", "AGENTS", "AGENTS/epistemic-rules/tools", "epistemic-structure",
     "epistemic-structure/ontology", "epistemic-structure/knowledge",
-    "epistemic-structure/strategy", "epistemic-structure/architecture",
+    "epistemic-structure/strategy", "epistemic-structure/specification",
     WORKLOG_DIR, REFERENCE_DIR, IMPLEMENTATION_DIR,
 }
 

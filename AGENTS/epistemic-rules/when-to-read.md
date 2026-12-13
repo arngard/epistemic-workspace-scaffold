@@ -28,8 +28,8 @@ description: 루트 상류 묶음의 상황별 읽기 목록(작업, 상황, 확
 - main 머지 검사의 작성, 막힌 main 머지 -> [main 머지 검사](main-merge-checks.md)
 - 환경 갱신 알림, 설치 요청, 처음 설치 -> [설치 체계](workspace-setup.md)
 - 새 용어 도입, 도메인 클래스 설계 전 -> [온톨로지 규범](../../epistemic-structure/ontology/AGENTS/epistemic-rules.md) "용어 도입 전 검증"
-- 새 클래스나 모듈 생성, 모듈 구성, 의존성, 도메인의 운영 절차의 변경, 명세 신설 -> [architecture/](../../epistemic-structure/architecture/INDEX.md)
-- 구현 착수 전 -> [핵심 제약](../../epistemic-structure/architecture/core-constraints.md)
+- 새 클래스나 모듈 생성, 모듈 구성, 의존성, 도메인의 운영 절차의 변경, 명세 신설 -> [specification/](../../epistemic-structure/specification/INDEX.md)
+- 구현 착수 전 -> [핵심 제약](../../epistemic-structure/specification/core-constraints.md)
 - 여러 단계로 나뉜 절차나 에이전트 분업 설계 -> [단계 권한 기준](unit-task/stage-authority.md)
 
 ## 상황
