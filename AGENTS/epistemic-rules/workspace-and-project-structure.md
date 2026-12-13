@@ -48,8 +48,8 @@ tags: [agents, 워크스페이스, epistemic-rules]
 │   ├── knowledge/                      <- 외부 사실, 환경, 벤치마크 ("세상이 어떠한가")
 │   ├── strategy.md
 │   ├── strategy/                       <- 우리의 결정과 근거 ("왜 이렇게 하기로 했는가")
-│   ├── architecture.md
-│   └── architecture/                   <- 설계 명세 ("무엇을 어떻게 만드는가")
+│   ├── specification.md
+│   └── specification/                  <- 명세 ("무엇이 어떻게 되어야 하는가")
 ├── implementation.md
 └── implementation/                     <- 구현 프로젝트들 (프로젝트마다 하위 폴더)
     ├── <project-A>/                    <- 각 프로젝트의 실제 소스 (또는 서브모듈 포인터 등)

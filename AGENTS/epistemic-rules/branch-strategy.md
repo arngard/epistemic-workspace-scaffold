@@ -42,7 +42,7 @@ tags: [agents, git, 브랜치, epistemic-rules]
 ```
 feature/260414-event-queue
 fix/260414-retry-timeout
-docs/260414-architecture-update
+docs/260414-specification-update
 ```
 
 ## 작업 브랜치 type

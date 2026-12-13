@@ -14,7 +14,7 @@ A workspace scaffold that partitions documentation by epistemic category. Keeps 
 - Ontology: What exists in our domain
 - Knowledge: How the world is
 - Strategy: Why we decided to do it this way
-- Architecture: What we build and how
+- Specification: What should be, and how it should work
 
 For the rationale, see [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENTS/epistemic-rules/why-epistemic-workspace.md) (Korean); for operating guidance and principles, the single entry point [AGENTS.md](AGENTS.md).
 
@@ -29,7 +29,7 @@ For the rationale, see [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENT
 │   ├── ontology         <- Domain concepts
 │   ├── knowledge        <- External facts
 │   ├── strategy         <- Decisions and rationale
-│   └── architecture     <- Design specifications
+│   └── specification    <- Specifications
 └── implementation       <- Implementation projects (one per project)
     ├── <project-A>
     └── <project-B>

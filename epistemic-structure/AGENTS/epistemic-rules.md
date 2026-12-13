@@ -11,7 +11,7 @@ tags: [epistemic-structure, epistemic-rules]
 - [온톨로지 규범](../ontology/AGENTS/epistemic-rules.md) "정의": "우리 도메인에 무엇이 존재하는가"
 - [지식 규범](../knowledge/AGENTS/epistemic-rules.md) "정의": "세상이 어떠한가"
 - [전략 규범](../strategy/AGENTS/epistemic-rules.md) "정의": "왜 이렇게 하기로 했는가"
-- [설계 명세 규범](../architecture/AGENTS/epistemic-rules.md) "정의": "무엇을 어떻게 만드는가"
+- [명세 규범](../specification/AGENTS/epistemic-rules.md) "정의": "무엇이 어떻게 되어야 하는가"
 
 작업 상태와 작업 트리를 담는 [worklog/](../../worklog/AGENTS.md)는 이 네 범주에 속하지 않으며, `epistemic-structure/` 밖의 별도 최상위 폴더다.
 
@@ -20,7 +20,7 @@ tags: [epistemic-structure, epistemic-rules]
 - 같은 단어를 두 사람이 다른 뜻으로 쓸 수 있는가 -> `ontology/`
 - 이 내용은 우리 결정과 무관하게 존재하는 외부 사실인가 -> `knowledge/`
 - 이 내용을 바꾸면 "왜 그렇게 했나"에 대한 설명만 달라지는가 -> `strategy/`
-- 이 내용을 바꾸면 실제 산출물이나 운영 행동이 달라지는가 -> `architecture/` (코드 프로젝트면 코드, 빌드, 배포, 문서 워크스페이스면 도메인의 운영 절차와 파이프라인이 그 예다)
+- 이 내용을 바꾸면 실제 산출물이나 운영 행동이 달라지는가 -> `specification/` (기획의 규칙, 화면의 상호작용, 코드 프로젝트면 코드, 빌드, 배포, 문서 워크스페이스면 도메인의 운영 절차와 파이프라인이 그 예다). 아직 적용하지 않는 초안과 결정 전의 안은 `strategy/`에 둔다
 
 ## 교차 링크
 
@@ -29,5 +29,5 @@ tags: [epistemic-structure, epistemic-rules]
 - 개념 정의(용어 구분, 엔티티 관계)는 `ontology/`에만 둔다.
 - 외부 사실(벤치마크, 환경 조건)은 `knowledge/`에만 둔다.
 - 근거(이유, 배경)는 `strategy/`에만 둔다.
-- 명세(규칙, 구조)는 `architecture/`에만 둔다.
+- 명세(요구사항과 예외, 규칙, 구조)는 `specification/`에만 둔다.
 - 서로 필요한 곳에서 링크한다.

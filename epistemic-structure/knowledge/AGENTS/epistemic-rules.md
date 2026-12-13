@@ -8,7 +8,7 @@ tags: [knowledge, epistemic-rules]
 
 ## 정의
 
-외부 사실, 환경 정보, 벤치마크 분석. 질문 형태는 "세상이 어떠한가"다. 우리의 결정과 그 근거는 [strategy/](../../strategy/AGENTS.md)에, 최종 설계 명세는 [architecture/](../../architecture/AGENTS.md)에 둔다.
+외부 사실, 환경 정보, 벤치마크 분석. 질문 형태는 "세상이 어떠한가"다. 우리의 결정과 그 근거는 [strategy/](../../strategy/AGENTS.md)에, 적용 중인 명세는 [specification/](../../specification/AGENTS.md)에 둔다.
 
 ## 작성 스타일
 

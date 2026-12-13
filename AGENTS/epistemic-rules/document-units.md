@@ -8,7 +8,7 @@ tags: [agents, 규칙, 문서관리, epistemic-rules]
 
 정보를 어떤 단위로 자르고, 한 사실을 어디에 두는가의 규약. 사람과 AI 도구 모두 문서 생성, 수정 시 본 규약을 준수한다. 폴더 구조는 [folder-structure.md](folder-structure.md), 문장 수준 규칙은 [writing-style.md](writing-style.md), 문서 시간성은 [document-temporality.md](document-temporality.md) 참조.
 
-프로젝트 고유의 코드, 빌드 규약은 [epistemic-structure/architecture/conventions.md](../../epistemic-structure/architecture/conventions.md)에 둔다 - 인스턴스가 자기 도메인으로 채우는 자리다.
+프로젝트 고유의 코드, 빌드 규약은 [epistemic-structure/specification/conventions.md](../../epistemic-structure/specification/conventions.md)에 둔다 - 인스턴스가 자기 도메인으로 채우는 자리다.
 
 ## 1관심사 원칙
 
