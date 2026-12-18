@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-11-23
+date modified: 2026-12-19
 tags: [소개]
 description: 스캐폴드의 취지, 구조, 사용법 소개
 ---
@@ -13,7 +13,7 @@ description: 스캐폴드의 취지, 구조, 사용법 소개
 
 - Ontology: 우리 도메인에 무엇이 존재하는가
 - Knowledge: 세상이 어떠한가
-- Strategy: 왜 이렇게 하기로 했는가
+- Strategy: 무엇을 추구하고, 왜 이렇게 하기로 했는가
 - Specification: 무엇이 어떻게 되어야 하는가
 
 왜 이렇게 하는가는 [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENTS/epistemic-rules/why-epistemic-workspace.md), 운영 지침과 원칙은 단일 진입점 [AGENTS.md](AGENTS.md)를 본다.
@@ -27,8 +27,8 @@ description: 스캐폴드의 취지, 구조, 사용법 소개
 ├── reference            <- 사용자가 dump한 raw 자료의 immutable 보관 영역
 ├── epistemic-structure  <- 코드로 표현할 수 없는 지식
 │   ├── ontology         <- 도메인 개념
-│   ├── knowledge        <- 외부 사실
-│   ├── strategy         <- 결정과 근거
+│   ├── knowledge        <- 확인한 사실
+│   ├── strategy         <- 지향(direction)과 대응안(response)
 │   └── specification    <- 명세
 └── implementation       <- 구현 프로젝트들 (프로젝트마다 하나)
     ├── <project-A>

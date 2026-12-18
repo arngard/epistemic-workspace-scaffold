@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-11-23
+date modified: 2026-12-19
 tags: [소개]
 description: 스캐폴드 소개의 영어판
 ---
@@ -13,7 +13,7 @@ A workspace scaffold that partitions documentation by epistemic category. Keeps 
 
 - Ontology: What exists in our domain
 - Knowledge: How the world is
-- Strategy: Why we decided to do it this way
+- Strategy: What we pursue, and why we decided to do it this way
 - Specification: What should be, and how it should work
 
 For the rationale, see [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENTS/epistemic-rules/why-epistemic-workspace.md) (Korean); for operating guidance and principles, the single entry point [AGENTS.md](AGENTS.md).
@@ -27,8 +27,8 @@ For the rationale, see [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENT
 ├── reference            <- Immutable raw materials dumped by the user
 ├── epistemic-structure  <- Knowledge not expressible in code
 │   ├── ontology         <- Domain concepts
-│   ├── knowledge        <- External facts
-│   ├── strategy         <- Decisions and rationale
+│   ├── knowledge        <- Verified facts
+│   ├── strategy         <- Aims (direction) and responses (response)
 │   └── specification    <- Specifications
 └── implementation       <- Implementation projects (one per project)
     ├── <project-A>

@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-11-07
+date modified: 2026-12-19
 tags: [agents, 워크스페이스, epistemic-rules]
 ---
 
@@ -45,9 +45,11 @@ tags: [agents, 워크스페이스, epistemic-rules]
 │   ├── ontology.md                     <- 부모 문서: X.md는 같은 이름 폴더 X/를 소개한다 (이하 같음)
 │   ├── ontology/                       <- 도메인 개념 정의 ("우리 도메인에 무엇이 존재하는가")
 │   ├── knowledge.md
-│   ├── knowledge/                      <- 외부 사실, 환경, 벤치마크 ("세상이 어떠한가")
+│   ├── knowledge/                      <- 확인한 사실, 환경, 벤치마크 ("세상이 어떠한가")
 │   ├── strategy.md
-│   ├── strategy/                       <- 우리의 결정과 근거 ("왜 이렇게 하기로 했는가")
+│   ├── strategy/                       <- 지향과 대응안 ("무엇을 추구하고, 왜 이렇게 하기로 했는가")
+│   │   ├── direction/                  <- 지향: 목적, 원칙, 추구
+│   │   └── response/                   <- 대응안: 진단과 방안, 그 근거
 │   ├── specification.md
 │   └── specification/                  <- 명세 ("무엇이 어떻게 되어야 하는가")
 ├── implementation.md
