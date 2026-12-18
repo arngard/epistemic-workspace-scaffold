@@ -1,4 +1,4 @@
-"""부모 문서(X.md + X/)의 대응안 속성 면제와 분류 폴더의 부모 문서 누락 검출 시험."""
+"""부모 문서(X.md + X/)의 전략 속성 면제와 분류 폴더의 부모 문서 누락 검출 시험."""
 
 import os
 import sys
@@ -17,7 +17,7 @@ STRATEGY_FM = (
     "---\ndate created: 2026-01-01\ndate modified: 2026-01-01\ntags:\n  - test\n"
     "importance: 중\nurgency: 중\n---\n"
 )
-S = "epistemic-structure/strategy/response"
+S = "epistemic-structure/strategy"
 K = "epistemic-structure/knowledge"
 DECL = '".":\n  structure: 날짜순\n'
 

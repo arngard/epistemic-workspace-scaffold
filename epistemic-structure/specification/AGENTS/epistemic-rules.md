@@ -8,7 +8,7 @@ tags: [specification, epistemic-rules]
 
 ## 정의
 
-적용 중인 요구사항과 그 예외의 명세로, 현재 상태의 도면이다. 기획의 규칙, 디자인의 상호작용, 기술의 구조와 동작을 담는다. 모듈 정의, 의존성 규칙, 빌드와 배포, 도메인의 운영 절차도 여기에 든다. 질문 형태는 "무엇이 어떻게 되어야 하는가"다. 이 폴더에는 지금 적용하는 명세만 둔다. 결정 전의 안과 초안은 [strategy/](../../strategy/AGENTS.md)에 둔다. 코드의 구조 결정뿐 아니라 도메인의 운영 절차 명세와 이 인스턴스의 환경에 결부된 명세도 이 폴더에 둔다. 인스턴스 고유의 워크스페이스 운영 규범은 이 폴더가 아니라 해당 `AGENTS/`의 묶음 옆 낱개 문서에 둔다 (ref: [AGENTS/epistemic-rules/instance-specialization.md](../../../AGENTS/epistemic-rules/instance-specialization.md) "특수화 방식"). 시험을 어떻게 할지 정한 실험 설계도 여기에 둔다. 명세는 근거로 [ontology/](../../ontology/AGENTS.md), [knowledge/](../../knowledge/AGENTS.md), [strategy/](../../strategy/AGENTS.md)를 가리킨다 (ref: [category-links.md](../../AGENTS/epistemic-rules/category-links.md)).
+적용 중인 요구사항과 그 예외의 명세로, 현재 상태의 도면이다. 기획의 규칙, 디자인의 상호작용, 기술의 구조와 동작을 담는다. 모듈 정의, 의존성 규칙, 빌드와 배포, 도메인의 운영 절차도 여기에 든다. 질문 형태는 "무엇이 어떻게 되어야 하는가"다. 이 폴더에는 지금 적용하는 명세만 둔다. 결정 전의 안과 초안은 [strategy/](../../strategy/AGENTS.md)에 둔다. 코드의 구조 결정뿐 아니라 도메인의 운영 절차 명세와 이 인스턴스의 환경에 결부된 명세도 이 폴더에 둔다. 인스턴스 고유의 워크스페이스 운영 규범은 이 폴더가 아니라 해당 `AGENTS/`의 묶음 옆 낱개 문서에 둔다 (ref: [AGENTS/epistemic-rules/instance-specialization.md](../../../AGENTS/epistemic-rules/instance-specialization.md) "특수화 방식"). 시험을 어떻게 할지 정한 실험 설계도 여기에 둔다. 명세는 근거로 [ontology/](../../ontology/AGENTS.md), [knowledge/](../../knowledge/AGENTS.md), [direction/](../../direction/AGENTS.md), [strategy/](../../strategy/AGENTS.md)를 가리킨다 (ref: [category-links.md](../../AGENTS/epistemic-rules/category-links.md)).
 
 ## 명세 읽기
 

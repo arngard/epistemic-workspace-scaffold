@@ -61,18 +61,15 @@ def check_front_matter(root: Path) -> list[Finding]:
 
 
 def check_strategy_fields(root: Path) -> list[Finding]:
-    """전략 문서의 자리와 속성 검사 (모두 경고).
+    """전략 문서와 지향 문서의 속성 검사 (모두 경고).
 
-    - strategy/ 직속의 결정 문서: 두 부모 문서(direction.md, response.md), 디스크립터,
-      CLAUDE.md, 색인이 아닌 md는 direction/이나 response/에 둔다
-      (ref: strategy/AGENTS/epistemic-rules.md).
-    - 대응안 문서(strategy/response/ 직속)의 추가 필수 속성 importance, urgency 누락
-      (ref: strategy/response/AGENTS/epistemic-rules.md). 디스크립터, 색인, 부모 문서(같은
+    - 전략 문서(strategy/ 직속)의 추가 필수 속성 importance, urgency 누락
+      (ref: strategy/AGENTS/epistemic-rules.md). 디스크립터, 색인, 부모 문서(같은
       이름 폴더 X/가 있는 X.md), 하위 문서 폴더 아래 문서에는 강제하지 않는다. 부모 문서는
       그 폴더를 소개하는 문서이지 결정 문서가 아니다 (ref: folder-structure.md "폴더
       구조와 디스크립터").
-    - 지향 문서(strategy/direction/ 아래, 규범 폴더, 디스크립터, 색인 제외)의 importance,
-      urgency (ref: strategy/direction/AGENTS/epistemic-rules.md).
+    - 지향 문서(direction/ 아래, 규범 폴더, 디스크립터, 색인 제외)의 importance,
+      urgency (ref: direction/AGENTS/epistemic-rules.md).
     경고 수준으로 두는 것은 자식/메타 레포의 채택 여부가 정책 결정이기 때문 - 상향(위반)
     여부는 사용자 결정.
     """
@@ -90,19 +87,6 @@ def check_strategy_fields(root: Path) -> list[Finding]:
         for p in sorted(d.iterdir()):
             if not (p.is_file() and p.suffix == ".md") or skipped(p):
                 continue
-            if p.name in ("direction.md", "response.md"):
-                continue
-            out.append(Finding(
-                WARNING, "strategy", str(p.relative_to(root)),
-                "전략 결정 문서는 direction/(지향)이나 response/(대응안)에 둔다 "
-                "(ref: strategy/AGENTS/epistemic-rules.md)",
-            ))
-
-    d = root / STRATEGY_RESPONSE_DIR
-    if d.is_dir():
-        for p in sorted(d.iterdir()):
-            if not (p.is_file() and p.suffix == ".md") or skipped(p):
-                continue
             if (d / p.stem).is_dir():
                 continue  # 부모 문서
             body = front(p)
@@ -112,11 +96,11 @@ def check_strategy_fields(root: Path) -> list[Finding]:
                 if not re.search(field_key_pattern(field), body, re.MULTILINE):
                     out.append(Finding(
                         WARNING, "strategy", str(p.relative_to(root)),
-                        f"대응안 문서 추가 필수 속성 누락 - {field} "
-                        "(ref: strategy/response/AGENTS/epistemic-rules.md)",
+                        f"전략 문서 추가 필수 속성 누락 - {field} "
+                        "(ref: strategy/AGENTS/epistemic-rules.md)",
                     ))
 
-    prefix = tuple(STRATEGY_DIRECTION_DIR.split("/"))
+    prefix = tuple(DIRECTION_DIR.split("/"))
     for p in iter_md_files(root):
         parts = p.relative_to(root).parts
         if parts[:len(prefix)] != prefix:
@@ -130,8 +114,8 @@ def check_strategy_fields(root: Path) -> list[Finding]:
             if re.search(field_key_pattern(field), body, re.MULTILINE):
                 out.append(Finding(
                     WARNING, "strategy", str(p.relative_to(root)),
-                    f"지향 문서에 대응안 속성 - {field}는 두지 않는다 "
-                    "(ref: strategy/direction/AGENTS/epistemic-rules.md)",
+                    f"지향 문서에 전략 속성 - {field}는 두지 않는다 "
+                    "(ref: direction/AGENTS/epistemic-rules.md)",
                 ))
     return out
 

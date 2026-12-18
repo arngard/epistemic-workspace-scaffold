@@ -15,13 +15,13 @@ description: 범주 사이의 링크를 근거 링크, 용어 링크, 출처 표
 
 1. 증거: `reference/`의 원자료(외부 증거)와, 우리가 시험하거나 관찰해 얻은 그 시점의 기록. 기록은 `knowledge/`의 날짜 프리픽스 히스토리 문서로 둔다.
 2. `knowledge/`
-3. `strategy/direction/`(지향)
-4. `strategy/response/`(대응안)
+3. `direction/`(지향)
+4. `strategy/`(전략)
 5. `ontology/`
 6. `specification/`
 7. 구현
 
-뒤의 것이 앞의 것을 가리킨다. 같은 자리 안에서도 전제하는 쪽이 전제되는 쪽을 가리킨다. 규범 폴더(`AGENTS/`)의 규범, 범주와 전략 하위 폴더의 부모 문서(`knowledge.md`, `strategy/direction.md` 등), 디스크립터, 생성 색인은 순서 밖에 있어, 이들이 범주 문서를 안내하는 링크와 범주 문서가 규범을 가리키는 링크는 방향을 받지 않는다. `reference/`의 자료는 고치지 않으므로 그 안의 링크도 방향을 받지 않는다.
+뒤의 것이 앞의 것을 가리킨다. 같은 자리 안에서도 전제하는 쪽이 전제되는 쪽을 가리킨다. 규범 폴더(`AGENTS/`)의 규범, 범주의 부모 문서(`knowledge.md`, `direction.md` 등), 디스크립터, 생성 색인은 순서 밖에 있어, 이들이 범주 문서를 안내하는 링크와 범주 문서가 규범을 가리키는 링크는 방향을 받지 않는다. `reference/`의 자료는 고치지 않으므로 그 안의 링크도 방향을 받지 않는다.
 
 ## 링크는 세 종류다
 
@@ -31,7 +31,7 @@ description: 범주 사이의 링크를 근거 링크, 용어 링크, 출처 표
 | 용어 링크 | 이 낱말의 뜻은 저기 있다 | 방향 제한 없이 ontology만 가리킨다 | 표제어의 첫 등장에 녹인 링크, ontology보다 앞 자리가 개념의 정의를 가리키는 `ref:` |
 | 출처 표기 | 이 기록을 어떻게 얻었는가 | 방향을 보지 않는다 | "출처" 절과 "근거 자료" 절의 링크 |
 
-- ontology보다 앞 자리(knowledge, strategy)가 ontology를 가리키는 링크는 낱말의 뜻을 확인하는 용어 링크로만 쓴다. 자기 범위의 일부를 ontology에 맡기는 `sub:`는 쓰지 않는다. ontology보다 뒤 자리(specification)가 ontology를 가리키는 링크는 근거 링크다.
+- ontology보다 앞 자리(knowledge, direction, strategy)가 ontology를 가리키는 링크는 낱말의 뜻을 확인하는 용어 링크로만 쓴다. 자기 범위의 일부를 ontology에 맡기는 `sub:`는 쓰지 않는다. ontology보다 뒤 자리(specification)가 ontology를 가리키는 링크는 근거 링크다.
 - 출처 표기가 방향을 보지 않는 것은 산출 경위가 순서를 거스를 수 있어서다. 예를 들어 시험 기록(knowledge)은 자기가 따른 실험 설계(specification)를 출처로 가리킨다. 출처 절과 근거 자료 절에는 근거 링크를 섞지 않는다.
 - 앞 자리의 문서가 뒤 자리의 세부를 안내할 때는 `see:`를 쓴다. `see:`는 기대지 않는 부연이라 방향을 받지 않는다.
 - 표지의 판정 기준은 [참조 표지](../../../AGENTS/epistemic-rules/writing-style/reference-markers.md)를 따른다. 방향은 판정된 표지 위에 덧붙는 제약이다.
@@ -39,9 +39,9 @@ description: 범주 사이의 링크를 근거 링크, 용어 링크, 출처 표
 ## 자리마다 근거 링크로 가리킬 것
 
 - 지향: 누가 언제 정했는지. 기댄 knowledge가 있으면 그것. 지향은 사실에서 도출되지 않는 경우가 많아 knowledge를 가리키지 않아도 된다.
-- 대응안: 기댄 knowledge와 증거, 그 방안이 위하는 지향, 그 방안이 전제하는 다른 대응안.
-- ontology: knowledge, 증거, strategy. 밖에서 주어진 개념은 knowledge를, 우리 결정으로 생긴 개념은 그 대응안을 가리킨다.
-- specification: ontology, knowledge, 증거, strategy.
+- 전략: 기댄 knowledge와 증거, 그 방안이 위하는 지향, 그 방안이 전제하는 다른 전략 문서.
+- ontology: knowledge, 증거, direction, strategy. 밖에서 주어진 개념은 knowledge를, 우리 결정으로 생긴 개념은 그 전략 문서를 가리킨다.
+- specification: ontology, knowledge, 증거, direction, strategy.
 - 구현: specification. 아래 "구현과 명세"를 따른다.
 
 ## 구현과 명세
@@ -56,4 +56,4 @@ description: 범주 사이의 링크를 근거 링크, 용어 링크, 출처 표
 
 ## 검사
 
-형식 감사는 범주 문서의 `ref:`, `sub:` 링크가 knowledge, 지향, 대응안, ontology, specification 순서에서 뒤 자리를 가리키면 경고한다. ontology를 가리키는 링크, 출처 절과 근거 자료 절의 링크, `reference/`를 가리키는 링크는 경고하지 않는다. 같은 자리 안의 방향, 표지 없는 근거 링크, 출처 절에 섞인 근거 링크, 앞 자리가 ontology에 범위를 맡긴 `sub:`, 구현 주석은 의미 감사가 본다. 자리마다 무엇을 가리켜야 하는지는 검사하지 않는다. 지향과 면제 사실 때문에 예외가 많다.
+형식 감사는 범주 문서의 `ref:`, `sub:` 링크가 knowledge, direction, strategy, ontology, specification 순서에서 뒤 자리를 가리키면 경고한다. ontology를 가리키는 링크, 출처 절과 근거 자료 절의 링크, `reference/`를 가리키는 링크는 경고하지 않는다. 같은 자리 안의 방향, 표지 없는 근거 링크, 출처 절에 섞인 근거 링크, 앞 자리가 ontology에 범위를 맡긴 `sub:`, 구현 주석은 의미 감사가 본다. 자리마다 무엇을 가리켜야 하는지는 검사하지 않는다. 지향과 면제 사실 때문에 예외가 많다.
