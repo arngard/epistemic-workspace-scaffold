@@ -8,7 +8,7 @@ tags: [strategy, epistemic-rules]
 
 ## 정의
 
-상황을 진단하고 대안을 견주어 정한 방안과 그 근거. 질문 형태는 "왜 이렇게 하기로 했는가"다. 기각된 대안, 설계 원칙의 이유, 선택의 배경이 여기에 든다. 진단 없이 무엇을 추구하는지만 밝히는 것은 [지향](../../direction/AGENTS.md)이고, 둘을 가르는 기준은 [범주 판별](../../AGENTS/epistemic-rules.md) "판별 규칙"에 있다. 전략 문서는 기댄 지식과 증거, 그 방안이 위하는 지향을 근거 링크로 가리킨다 (ref: [category-links.md](../../AGENTS/epistemic-rules/category-links.md) "자리마다 근거 링크로 가리킬 것").
+상황을 진단하고 대안을 견주어 정한 방안과 그 근거. 질문 형태는 "왜 이렇게 하기로 했는가"다. 기각된 대안, 설계 원칙의 이유, 선택의 배경이 여기에 든다. 한 명세 안에서 닫히는 미시적 설계 결정의 이유와 기각안은 그 명세에 둔다 (see: [명세 규범](../../specification/AGENTS/epistemic-rules.md) "작성 스타일"). 진단 없이 무엇을 추구하는지만 밝히는 것은 [지향](../../direction/AGENTS.md)이고, 둘을 가르는 기준은 [범주 판별](../../AGENTS/epistemic-rules.md) "판별 규칙"에 있다. 전략 문서는 기댄 지식과 증거, 그 방안이 위하는 지향을 근거 링크로 가리킨다 (ref: [category-links.md](../../AGENTS/epistemic-rules/category-links.md) "자리마다 근거 링크로 가리킬 것"). 상황 절이 문제가 된 현재 명세나 구현을 가리키는 링크는 근거 링크가 아니라 진단 대상 링크다.
 
 ## 작성 스타일
 
