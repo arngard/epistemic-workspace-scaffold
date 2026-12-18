@@ -1,4 +1,4 @@
-"""근거 링크의 범주 순서 검사(항목 33)와 전략 문서의 자리, 속성 검사(항목 18) 시험."""
+"""근거 링크의 범주 순서 검사(항목 33)와 전략 문서와 지향 문서의 속성 검사(항목 18) 시험."""
 
 import os
 import sys
@@ -28,9 +28,9 @@ class Base(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
         for rel in (E + "/specification/s.md", E + "/ontology/o.md",
-                    E + "/strategy/direction/d.md", "reference/r.md"):
+                    E + "/direction/d.md", "reference/r.md"):
             self.write(rel, FM)
-        self.write(E + "/strategy/response/p.md", RESP_FM)
+        self.write(E + "/strategy/p.md", RESP_FM)
 
     def write(self, rel, text):
         p = self.root / rel
@@ -53,7 +53,7 @@ class CategoryOrderTest(Base):
         self.assertIn("(knowledge -> specification)", got[0][2])
 
     def test_backward_sub_in_paren_warns(self):
-        self.know("근거다 (sub: [p.md](../strategy/response/p.md)).\n")
+        self.know("근거다 (sub: [p.md](../strategy/p.md)).\n")
         self.assertEqual(len(self.found()), 1)
 
     def test_forward_ref_clean(self):
@@ -61,25 +61,36 @@ class CategoryOrderTest(Base):
         self.know("")
         self.assertEqual(self.found(), [])
 
-    def test_direction_to_response_warns(self):
-        self.write(E + "/strategy/direction/d.md",
-                   FM + "ref: [p.md](../response/p.md)\n")
+    def test_knowledge_to_direction_warns(self):
+        self.know("ref: [d.md](../direction/d.md)\n")
         got = self.found()
         self.assertEqual(len(got), 1, got)
-        self.assertIn("(strategy/direction -> strategy/response)", got[0][2])
+        self.assertIn("(knowledge -> direction)", got[0][2])
 
-    def test_direction_folder_link_is_direction_rank(self):
-        # 끝 슬래시가 떨어진 지향 폴더 경로도 지향 자리라 같은 자리 안의 링크다.
-        self.write(E + "/strategy/direction/d.md", FM + "ref: [direction/](./)\nref: [up](../direction/)\n")
+    def test_direction_to_strategy_warns(self):
+        self.write(E + "/direction/d.md", FM + "ref: [p.md](../strategy/p.md)\n")
+        got = self.found()
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("(direction -> strategy)", got[0][2])
+
+    def test_direction_to_knowledge_clean(self):
+        self.know("")
+        self.write(E + "/direction/d.md", FM + "ref: [k.md](../knowledge/k.md)\n")
         self.assertEqual(self.found(), [])
 
-    def test_strategy_direct_doc_is_response_rank(self):
-        # 직속 문서는 대응안 자리라 지향을 가리키면 순서에 맞고 명세를 가리키면 거스른다.
-        self.write(E + "/strategy/old.md",
-                   FM + "ref: [d.md](direction/d.md)\nref: [s.md](../specification/s.md)\n")
+    def test_category_folder_link_out_of_order(self):
+        # 범주 폴더 자체를 가리키는 링크는 범주 부모 문서처럼 순서 밖이다.
+        self.write(E + "/direction/d.md", FM + "ref: [direction/](./)\nref: [up](../direction/)\n")
+        self.know("ref: [s/](../specification/)\n")
+        self.assertEqual(self.found(), [])
+
+    def test_strategy_rank(self):
+        # 전략 문서는 지향을 가리키면 순서에 맞고 명세를 가리키면 거스른다. 하위 폴더도 같은 자리다.
+        self.write(E + "/strategy/sub/q.md",
+                   FM + "ref: [d.md](../../direction/d.md)\nref: [s.md](../../specification/s.md)\n")
         got = self.found()
         self.assertEqual(len(got), 1, got)
-        self.assertIn("(strategy/response -> specification)", got[0][2])
+        self.assertIn("(strategy -> specification)", got[0][2])
 
     def test_ontology_target_exempt(self):
         self.know("ref: [o.md](../ontology/o.md)\n")
@@ -98,7 +109,7 @@ class CategoryOrderTest(Base):
         self.assertEqual(self.found(), [])
 
     def test_comma_list_all_marked(self):
-        self.know("ref: [d.md](../strategy/direction/d.md), [s.md](../specification/s.md)\n")
+        self.know("ref: [d.md](../direction/d.md), [s.md](../specification/s.md)\n")
         self.assertEqual(len(self.found()), 2)
 
     def test_source_section_exempt_until_same_level_heading(self):
@@ -117,7 +128,8 @@ class CategoryOrderTest(Base):
     def test_parent_and_out_of_order_sources_exempt(self):
         link = "ref: [s.md](specification/s.md)\n"
         self.write(E + "/knowledge.md", FM + link)
-        self.write(E + "/strategy/direction.md", FM + "ref: [s.md](../specification/s.md)\n")
+        self.write(E + "/direction.md", FM + link)
+        self.write(E + "/strategy.md", FM + link)
         self.write(E + "/knowledge/AGENTS.md", FM + "ref: [s.md](../specification/s.md)\n")
         self.write(E + "/knowledge/AGENTS/epistemic-rules.md",
                    FM + "ref: [s.md](../../specification/s.md)\n")
@@ -134,36 +146,33 @@ class CategoryOrderTest(Base):
         self.assertIn("category-order", cats)
 
 
-class StrategyPlacementTest(Base):
+class StrategyFieldsTest(Base):
     def found(self):
         return [(f.path, f.message) for f in check_strategy_fields(self.root)]
 
     def test_clean_layout(self):
-        for name in ("direction.md", "response.md", "AGENTS.md", "CLAUDE.md", "INDEX.md"):
+        for name in ("AGENTS.md", "CLAUDE.md", "INDEX.md"):
             self.write(E + "/strategy/" + name, FM)
+        self.write(E + "/strategy/sub/x.md", FM)  # 하위 폴더 문서는 강제하지 않는다
+        self.write(E + "/direction.md", RESP_FM)  # 범주 부모 문서는 지향 문서가 아니다
         self.assertEqual(self.found(), [])
 
-    def test_direct_decision_doc_warns(self):
-        self.write(E + "/strategy/old.md", RESP_FM)
-        got = self.found()
-        self.assertEqual([p for p, _ in got], [E + "/strategy/old.md"])
-        self.assertIn("direction/", got[0][1])
-
     def test_direction_attributes_warn(self):
-        self.write(E + "/strategy/direction/d.md", RESP_FM)
-        self.write(E + "/strategy/direction/sub/x.md", FM + "")
-        self.write(E + "/strategy/direction/AGENTS/epistemic-rules.md", RESP_FM)
-        self.write(E + "/strategy/direction/AGENTS.md", RESP_FM)
+        self.write(E + "/direction/d.md", RESP_FM)
+        self.write(E + "/direction/sub/x.md", FM + "")
+        self.write(E + "/direction/AGENTS/epistemic-rules.md", RESP_FM)
+        self.write(E + "/direction/AGENTS.md", RESP_FM)
         got = self.found()
-        self.assertEqual(sorted({p for p, _ in got}), [E + "/strategy/direction/d.md"])
+        self.assertEqual(sorted({p for p, _ in got}), [E + "/direction/d.md"])
         self.assertEqual(len(got), 2)
+        self.assertIn("direction/AGENTS/epistemic-rules.md", got[0][1])
 
-    def test_response_attributes_required(self):
-        self.write(E + "/strategy/response/q.md", FM)
-        self.write(E + "/strategy/response/INDEX.md", "x\n")
-        self.write(E + "/strategy/response/AGENTS.md", FM)
+    def test_strategy_attributes_required(self):
+        self.write(E + "/strategy/q.md", FM)
+        self.write(E + "/strategy/INDEX.md", "x\n")
         got = self.found()
-        self.assertEqual([p for p, _ in got], [E + "/strategy/response/q.md"] * 2)
+        self.assertEqual([p for p, _ in got], [E + "/strategy/q.md"] * 2)
+        self.assertIn("strategy/AGENTS/epistemic-rules.md", got[0][1])
 
 
 if __name__ == "__main__":

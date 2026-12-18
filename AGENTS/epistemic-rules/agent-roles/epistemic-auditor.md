@@ -33,7 +33,7 @@ tags: [agents, 역할, 감사, epistemic-rules]
    - TASK_TREE 노드의 마크 커밋 없는 삭제와 완료 노드의 과다 잔존, 브랜치 속성의 실존, `reference/` 원본의 수정, 삭제, 이동, `date closed` 히스토리 문서의 의미 내용 변경, 상류 머지 밖의 상류 묶음 목록 변경
    - 항목별 기준과 명령은 [git-context.md](epistemic-auditor/git-context.md)
 4. 카테고리 배치 적절성 (의미 판단)
-   - 각 `epistemic-structure/X/` 안의 문서가 그 카테고리의 정의에 부합하는가. 전략 문서가 지향과 대응안 중 맞는 폴더에 있는가
+   - 각 `epistemic-structure/X/` 안의 문서가 그 카테고리의 정의에 부합하는가. 진단 없이 목적만 밝힌 문서가 strategy에, 진단에서 나온 방안이 direction에 있지 않은가
    - 범주 사이 링크 가운데 형식 감사가 보지 않는 것 (sub: [category-links.md](../../../epistemic-structure/AGENTS/epistemic-rules/category-links.md) "검사")
    - 항목 4, 6, 7은 의미 판단이라 항목 1, 2, 3, 5보다 신뢰도가 낮다. 모호한 사례는 "확실하지 않음"으로 처리
 5. 메타-콘텐츠 영역 혼동 (직전 7~10개 단위 작업의 행동 패턴)

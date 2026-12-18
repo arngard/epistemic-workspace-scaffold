@@ -297,24 +297,18 @@ def check_imports(root: Path) -> list[Finding]:
 
 # 근거 링크의 범주 순서. 뒤 자리 문서가 앞 자리 문서를 가리킨다
 # (ref: epistemic-structure/AGENTS/epistemic-rules/category-links.md).
-CATEGORY_ORDER = (
-    "knowledge", "strategy/direction", "strategy/response", "ontology", "specification",
-)
+CATEGORY_ORDER = ("knowledge", "direction", "strategy", "ontology", "specification")
 # ontology는 용어 링크로 어느 범주에서나 가리킬 수 있어 대상일 때 방향을 보지 않는다.
 ONTOLOGY_RANK = CATEGORY_ORDER.index("ontology")
-# 순서 밖 부모 문서 가운데 범주 폴더 안에 있는 것(범주 부모 문서는 epistemic-structure 직속이라
-# 자리 판정에서 이미 빠진다).
-STRATEGY_PARENT_DOCS = ("direction.md", "response.md")
 # 이 제목 아래 절의 링크는 출처 표기라 방향을 보지 않는다.
 SOURCE_SECTION_TITLES = {"출처", "근거 자료"}
 _HEADING_LINE_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 
 
 def category_rank(root: Path, path: Path) -> "int | None":
-    """문서 path의 범주 순서 자리. 순서 밖(규범 폴더, 디스크립터, CLAUDE.md, 색인, 부모 문서,
+    """문서 path의 범주 순서 자리. 자리는 epistemic-structure/ 바로 아래 범주 폴더 이름으로 정한다.
+    순서 밖(규범 폴더, 디스크립터, CLAUDE.md, 색인, epistemic-structure 직속의 범주 부모 문서,
     epistemic-structure 밖, 그 밖의 범주 폴더)이면 None.
-
-    strategy/ 아래에서 direction/이 아닌 문서(직속 문서 포함)는 대응안 자리로 본다.
     """
     try:
         parts = path.relative_to(os.path.abspath(root)).parts
@@ -325,12 +319,7 @@ def category_rank(root: Path, path: Path) -> "int | None":
     name = parts[-1]
     if name in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(name) or NORMS_DIR_NAME in parts[:-1]:
         return None
-    if parts[1] == "strategy":
-        if len(parts) == 3 and name in STRATEGY_PARENT_DOCS:
-            return None
-        return CATEGORY_ORDER.index(
-            "strategy/direction" if parts[2] == "direction" else "strategy/response")
-    return {"knowledge": 0, "ontology": 3, "specification": 4}.get(parts[1])
+    return CATEGORY_ORDER.index(parts[1]) if parts[1] in CATEGORY_ORDER else None
 
 
 def _paren_end(line: str, start: int) -> int:
@@ -371,8 +360,8 @@ def marked_links(line: str) -> "list[tuple[str, str | None]]":
 def check_category_order(root: Path) -> list[Finding]:
     """근거 링크(ref:, sub:)의 범주 순서 검사 (경고).
 
-    epistemic-structure/ 아래 범주 문서가 순서 knowledge, strategy/direction,
-    strategy/response, ontology, specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
+    epistemic-structure/ 아래 범주 문서가 순서 knowledge, direction, strategy, ontology,
+    specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
     가리키면 경고한다. 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
     epistemic-structure 밖 포함)이거나 대상이 ontology면 보지 않는다. 같은 자리 안의
     방향, 표지 없는 링크, see: 링크는 보지 않는다(의미 감사 몫). "출처", "근거 자료"

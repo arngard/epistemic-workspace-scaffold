@@ -10,7 +10,7 @@ tags: [규칙, epistemic-rules]
 
 ## 에피스테믹 워크스페이스
 
-에피스테믹 워크스페이스다. 코드로 표현할 수 없는 지식을 인식론적 4범주로 나눠 상위 의도와 근거가 유실되지 않게 한다: `epistemic-structure/ontology`(우리 도메인에 무엇이 존재하는가), `knowledge`(세상이 어떠한가), `strategy`(무엇을 추구하고, 왜 이렇게 하기로 했는가), `specification`(무엇이 어떻게 되어야 하는가).
+에피스테믹 워크스페이스다. 코드로 표현할 수 없는 지식을 인식론적 5범주로 나눠 상위 의도와 근거가 유실되지 않게 한다: `epistemic-structure/ontology`(우리 도메인에 무엇이 존재하는가), `knowledge`(세상이 어떠한가), `direction`(무엇을 추구하는가), `strategy`(왜 이렇게 하기로 했는가), `specification`(무엇이 어떻게 되어야 하는가).
 
 ## 비협상 게이트
 

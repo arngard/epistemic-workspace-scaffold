@@ -45,4 +45,4 @@ description: 루트 상류 묶음의 상황별 읽기 목록(작업, 상황, 확
 - 도구 환경 확인, 교정이나 교훈을 기록할 자리 확인 -> [도구 환경](tool-environment.md)
 - 확인한 사실, 지향과 결정 근거 확인 -> [knowledge/](../../epistemic-structure/knowledge/INDEX.md), [strategy/](../../epistemic-structure/strategy/INDEX.md)
 - 범주를 건너는 링크를 걸 때 -> [category-links.md](../../epistemic-structure/AGENTS/epistemic-rules/category-links.md)
-- 스캐폴드 구조의 이유를 확인할 때 -> [4범주의 이유](why-epistemic-workspace.md), [진입점 근거](why-agents-md-not-conventions-md.md), [scaffolding 근거](why-scaffolding-not-single-file.md)
+- 스캐폴드 구조의 이유를 확인할 때 -> [5범주의 이유](why-epistemic-workspace.md), [진입점 근거](why-agents-md-not-conventions-md.md), [scaffolding 근거](why-scaffolding-not-single-file.md)

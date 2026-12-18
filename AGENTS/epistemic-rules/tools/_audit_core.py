@@ -69,8 +69,8 @@ IMPORT_LINE_RE = re.compile(r"^@(?!\[)(\S+)$")
 SKELETON_DIRS = {
     ".", "AGENTS", "AGENTS/epistemic-rules/tools", "epistemic-structure",
     "epistemic-structure/ontology", "epistemic-structure/knowledge",
-    "epistemic-structure/strategy", "epistemic-structure/strategy/direction",
-    "epistemic-structure/strategy/response", "epistemic-structure/specification",
+    "epistemic-structure/direction", "epistemic-structure/strategy",
+    "epistemic-structure/specification",
     WORKLOG_DIR, REFERENCE_DIR, IMPLEMENTATION_DIR,
 }
 
@@ -125,13 +125,11 @@ def field_key_pattern(field: str) -> str:
 # front matter 날짜 필드 값 형식 (yyyy-MM-dd). 필드 존재만 보면 잘못된 값이
 # 통과하므로 값도 검사한다.
 DATE_VALUE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-# 전략 폴더와 두 종류의 하위 폴더. 결정 문서는 지향(direction/)이나 대응안(response/)에
-# 두고, strategy/ 직속에는 두 부모 문서, 디스크립터, CLAUDE.md, 색인만 둔다.
+# 지향 범주(목적, 원칙, 추구)와 전략 범주(대응안: 진단과 방안).
+DIRECTION_DIR = "epistemic-structure/direction"
 STRATEGY_DIR = "epistemic-structure/strategy"
-STRATEGY_DIRECTION_DIR = STRATEGY_DIR + "/direction"
-STRATEGY_RESPONSE_DIR = STRATEGY_DIR + "/response"
-# 대응안 문서(strategy/response/ 직속)의 추가 필수 속성 (ref:
-# strategy/response/AGENTS/epistemic-rules.md "Front matter 속성"). 지향 문서에는 두지 않는다.
+# 전략 문서(strategy/ 직속)의 추가 필수 속성 (ref: strategy/AGENTS/epistemic-rules.md
+# "Front matter 속성"). 하위 폴더 문서와 디스크립터에는 강제하지 않고, 지향 문서에는 두지 않는다.
 STRATEGY_FIELDS = ("importance", "urgency")
 # 날짜 프리픽스: 파일명이 yyyy-MM-dd로 시작하면 히스토리 문서.
 # 시각 확장(yyyy-MM-ddTHH-mm)도 인정한다 (ref: document-temporality.md).
