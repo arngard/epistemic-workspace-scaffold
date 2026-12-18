@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _audit_core import WARNING  # noqa: E402
 from audit import run_audit  # noqa: E402
 from audit_frontmatter import check_strategy_fields  # noqa: E402
-from audit_links import check_category_order  # noqa: E402
+from audit_links import check_category_order, check_reference_markers  # noqa: E402
 
 FM = "---\ndate created: 2026-01-01\ndate modified: 2026-01-01\ntags: [t]\n---\n\n"
 RESP_FM = (
@@ -103,6 +103,28 @@ class CategoryOrderTest(Base):
     def test_see_exempt(self):
         self.know("see: [s.md](../specification/s.md)\n(see: [s.md](../specification/s.md))\n")
         self.assertEqual(self.found(), [])
+
+    def test_semicolon_marker_takes_over_in_paren(self):
+        self.know("근거다 (ref: [o.md](../ontology/o.md); see: [s.md](../specification/s.md)).\n")
+        self.assertEqual(self.found(), [])
+        self.know("안내다 ([o.md](../ontology/o.md); ref: [s.md](../specification/s.md)).\n")
+        self.assertEqual(len(self.found()), 1)
+        self.know("안내다 (see: [o.md](../ontology/o.md); ref: [s.md](../specification/s.md)).\n")
+        self.assertEqual(len(self.found()), 1)
+
+    def test_semicolon_marker_after_head_marker(self):
+        self.know("ref: [o.md](../ontology/o.md); see: [s.md](../specification/s.md)\n")
+        self.assertEqual(self.found(), [])
+        self.know("see: [o.md](../ontology/o.md); ref: [s.md](../specification/s.md)\n")
+        self.assertEqual(len(self.found()), 1)
+        self.know("산문 [o.md](../ontology/o.md); ref: [s.md](../specification/s.md)\n")
+        self.assertEqual(self.found(), [])
+
+    def test_semicolon_marker_form_checked(self):
+        self.know("근거다 (ref: [o.md](../ontology/o.md);see:[s.md](../specification/s.md)).\n"
+                  "산문; see:아무 말.\n")
+        got = [f for f in check_reference_markers(self.root) if f.path == KNOW]
+        self.assertEqual(len(got), 1, got)
 
     def test_unmarked_after_closed_paren_exempt(self):
         self.know("(ref: [k.md](k.md)) 그리고 [s.md](../specification/s.md)\n")
