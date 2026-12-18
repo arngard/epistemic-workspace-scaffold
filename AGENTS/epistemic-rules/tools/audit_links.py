@@ -293,3 +293,124 @@ def check_imports(root: Path) -> list[Finding]:
                     f"{lineno}행 묶음 세부 문서 안의 가져오기. 가져오기는 폴더 AGENTS.md와 묶음 요지에만 둔다",
                 ))
     return out
+
+
+# 근거 링크의 범주 순서. 뒤 자리 문서가 앞 자리 문서를 가리킨다
+# (ref: epistemic-structure/AGENTS/epistemic-rules/category-links.md).
+CATEGORY_ORDER = (
+    "knowledge", "strategy/direction", "strategy/response", "ontology", "specification",
+)
+# ontology는 용어 링크로 어느 범주에서나 가리킬 수 있어 대상일 때 방향을 보지 않는다.
+ONTOLOGY_RANK = CATEGORY_ORDER.index("ontology")
+# 순서 밖 부모 문서 가운데 범주 폴더 안에 있는 것(범주 부모 문서는 epistemic-structure 직속이라
+# 자리 판정에서 이미 빠진다).
+STRATEGY_PARENT_DOCS = ("direction.md", "response.md")
+# 이 제목 아래 절의 링크는 출처 표기라 방향을 보지 않는다.
+SOURCE_SECTION_TITLES = {"출처", "근거 자료"}
+_HEADING_LINE_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+
+
+def category_rank(root: Path, path: Path) -> "int | None":
+    """문서 path의 범주 순서 자리. 순서 밖(규범 폴더, 디스크립터, CLAUDE.md, 색인, 부모 문서,
+    epistemic-structure 밖, 그 밖의 범주 폴더)이면 None.
+
+    strategy/ 아래에서 direction/이 아닌 문서(직속 문서 포함)는 대응안 자리로 본다.
+    """
+    try:
+        parts = path.relative_to(os.path.abspath(root)).parts
+    except ValueError:
+        return None
+    if len(parts) < 3 or parts[0] != "epistemic-structure":
+        return None
+    name = parts[-1]
+    if name in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(name) or NORMS_DIR_NAME in parts[:-1]:
+        return None
+    if parts[1] == "strategy":
+        if len(parts) == 3 and name in STRATEGY_PARENT_DOCS:
+            return None
+        return CATEGORY_ORDER.index(
+            "strategy/direction" if parts[2] == "direction" else "strategy/response")
+    return {"knowledge": 0, "ontology": 3, "specification": 4}.get(parts[1])
+
+
+def _paren_end(line: str, start: int) -> int:
+    """line[start]의 여는 괄호와 짝이 맞는 닫는 괄호 위치. 짝이 없으면 줄 끝."""
+    depth = 0
+    for i in range(start, len(line)):
+        if line[i] == "(":
+            depth += 1
+        elif line[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    return len(line)
+
+
+def marked_links(line: str) -> "list[tuple[str, str | None]]":
+    """줄 안 링크마다 (대상, 표지)를 낸다. 표지는 ref, sub, see 또는 None.
+
+    표지 인식은 check_reference_markers와 같다(줄 머리, 여는 괄호 바로 뒤. 표 행은 괄호만).
+    링크는 자기를 감싼 가장 안쪽 괄호 표지를, 없으면 줄 머리 표지를 받는다. 괄호 표지의
+    범위는 짝이 맞는 닫는 괄호까지, 줄 머리 표지는 줄 끝까지라 쉼표로 나열한 링크도 모두
+    그 표지를 받는다.
+    """
+    head_marker = None
+    if not line.lstrip().startswith("|"):
+        hm = HEAD_MARKER_RE.match(line[LINE_HEAD_RE.match(line).end():])
+        head_marker = hm.group(1) if hm else None
+    spans = [(m.start(), _paren_end(line, m.start()), m.group(1))
+             for m in re.finditer(r"\((ref|sub|see):", line)]
+    out: "list[tuple[str, str | None]]" = []
+    for lm in LINK_RE.finditer(line):
+        inner = [s for s in spans if s[0] < lm.start() and lm.end() <= s[1]]
+        marker = max(inner)[2] if inner else head_marker
+        out.append((lm.group(1), marker))
+    return out
+
+
+def check_category_order(root: Path) -> list[Finding]:
+    """근거 링크(ref:, sub:)의 범주 순서 검사 (경고).
+
+    epistemic-structure/ 아래 범주 문서가 순서 knowledge, strategy/direction,
+    strategy/response, ontology, specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
+    가리키면 경고한다. 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
+    epistemic-structure 밖 포함)이거나 대상이 ontology면 보지 않는다. 같은 자리 안의
+    방향, 표지 없는 링크, see: 링크는 보지 않는다(의미 감사 몫). "출처", "근거 자료"
+    제목 아래 절(같거나 높은 레벨의 다음 제목 전까지)의 링크와 코드 펜스, 인라인 코드,
+    HTML 주석 안은 뺀다. 대상의 실존은 check_links 소관이라 보지 않는다.
+    """
+    out: list[Finding] = []
+    for path in iter_md_files(root):
+        src = category_rank(root, path)
+        if src is None:
+            continue
+        rel = str(path.relative_to(root))
+        text = FRONT_MATTER_RE.sub("", read(path))
+        text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+        source_level = None  # 출처 절 안이면 그 제목 레벨
+        for raw in text.splitlines():
+            hm = _HEADING_LINE_RE.match(raw)
+            if hm:
+                level = len(hm.group(1))
+                if source_level is not None and level <= source_level:
+                    source_level = None
+                if source_level is None and normalize_heading(hm.group(2)) in SOURCE_SECTION_TITLES:
+                    source_level = level
+                continue
+            if source_level is not None:
+                continue
+            line = re.sub(r"`[^`\n]*`", "C", raw)
+            for target, marker in marked_links(line):
+                if marker not in ("ref", "sub"):
+                    continue
+                resolved = resolve_link(path, target)
+                dst = None if resolved is None else category_rank(root, resolved)
+                if dst is None or dst <= src or dst == ONTOLOGY_RANK:
+                    continue
+                out.append(Finding(
+                    WARNING, "category-order", rel,
+                    f"근거 링크가 범주 순서를 거스른다({CATEGORY_ORDER[src]} -> "
+                    f"{CATEGORY_ORDER[dst]}) -> {target}",
+                ))
+    return out
