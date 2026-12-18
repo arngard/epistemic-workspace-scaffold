@@ -52,9 +52,14 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
       . 과 .. 없이 대상 루트 상대 경로의 끝부분.
       공백 든 자연어 문구, 타이틀은 제외하되 날짜 문서, 폴더 이름은 검사.
       폐지 파일명과 옛 경로 잔재 오도를 검출)
- 18. 전략 문서(epistemic-structure/strategy 4범주 직속)의 추가 필수 속성 - 경고
-     (importance, urgency. ref: strategy/AGENTS/epistemic-rules.md. 하위 폴더 문서,
-      디스크립터, 같은 이름 폴더가 있는 부모 문서 제외)
+ 18. 전략 문서의 자리와 속성 - 경고
+     (epistemic-structure/strategy/ 직속에 두 부모 문서 direction.md, response.md,
+      디스크립터, CLAUDE.md, 색인 밖의 md. ref: strategy/AGENTS/epistemic-rules.md.
+      대응안 문서(strategy/response/ 직속)의 importance, urgency 누락. ref:
+      strategy/response/AGENTS/epistemic-rules.md. 하위 문서 폴더 아래 문서,
+      디스크립터, 색인, 같은 이름 폴더가 있는 부모 문서 제외.
+      지향 문서(strategy/direction/ 아래, 규범 폴더, 디스크립터, 색인 제외)의
+      importance, urgency. ref: strategy/direction/AGENTS/epistemic-rules.md)
  19. 로컬 .md 링크 뒤 인용 섹션명의 대상 헤딩 실존 - 경고
      (dangling 섹션 참조 검출. 헤딩 번호 접두는 정규화. 대상 부재는 항목 9 소관)
  20. 비ASCII 문장 부호 (em dash, 화살표, 가운뎃점, 말줄임표, 둥근 따옴표) - 경고
@@ -112,6 +117,15 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
      (내용은 CRLF를 LF로 바꿔 비교. .agents/skills에만 있는 스킬은 허용.
       경로 단계의 심볼릭 링크와 정션은 따라가지 않고 위반, 일반 파일이 아니거나
       읽지 못한 SKILL.md도 위반. .claude/skills가 없으면 보지 않음)
+ 33. 근거 링크(ref:, sub: 표지 링크)의 범주 순서 - 경고
+     (epistemic-structure/ 아래 범주 문서가 순서 knowledge, strategy/direction,
+      strategy/response, ontology, specification에서 뒤 자리 문서를 가리키면 검출.
+      strategy/ 아래 direction/ 밖 문서는 strategy/response 자리. 출발과 대상 모두
+      규범 폴더, 디스크립터, CLAUDE.md, 색인, 범주와 전략 하위 폴더의 부모 문서는
+      순서 밖이라 보지 않음. ontology 대상, epistemic-structure 밖 대상, 같은 자리
+      안, see: 링크, 표지 없는 링크는 보지 않음. "출처", "근거 자료" 제목 아래 절과
+      코드 펜스, 인라인 코드 안은 제외. 표지 인식은 항목 24와 같다.
+      ref: epistemic-structure/AGENTS/epistemic-rules/category-links.md)
 
 등재한 진척 기록 폴더: reference/AGENTS.md에 인라인 코드로 적은
 reference/<자료 폴더>/AGENTS/ 안의 md는 자료가 아니라 운영 파일이라 위 항목의
@@ -203,7 +217,7 @@ def _run_checks(root: Path) -> "list[Finding]":
     from audit_index import check_index_files, check_index_sources
     from audit_links import (
         check_links, check_link_text, check_section_refs, check_link_whitespace,
-        check_reference_markers, check_imports,
+        check_reference_markers, check_imports, check_category_order,
     )
     from audit_structure import (
         check_descriptors, check_empty_folders,
@@ -223,6 +237,7 @@ def _run_checks(root: Path) -> "list[Finding]":
     findings += check_link_text(root)
     findings += check_section_refs(root)
     findings += check_reference_markers(root)
+    findings += check_category_order(root)
     findings += check_descriptors(root)
     findings += check_size(root)
     findings += check_temporality_mix(root)

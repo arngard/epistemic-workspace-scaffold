@@ -1,6 +1,6 @@
 ---
 date created: 2026-07-02
-date modified: 2026-11-22
+date modified: 2026-12-19
 tags: [agents, 코딩, epistemic-rules]
 ---
 
@@ -28,6 +28,13 @@ tags: [agents, 코딩, epistemic-rules]
 ## 별도 작업으로 뺀 수정의 메모
 
 의미상 다른 일이라 별도 작업으로 등재한 코드 수정은 작업 트리 등재와 함께 그 코드 곁(주석, 모듈 설명)에도 고칠 자리를 적어, 고칠 사람이 코드를 볼 때 바로 보이게 한다. 처분 기준은 [stopping-points.md](../../../AGENTS/epistemic-rules/unit-task-workflow/stopping-points.md) "작업 중 드러난 하위 이슈"다. 메모를 넣으면 부작용이 생기는 파일(주석까지 해시나 지문의 입력이 되는 파일 등)이면 가장 가까운 무해한 자리에 둔다.
+
+## 규칙을 구현한 지점은 명세를 가리킨다
+
+명세가 정한 규칙을 구현한 지점에는 코드 주석으로 그 명세를 가리킨다. 모든 함수가 아니라 규칙을 구현한 지점에만 둔다. 명세는 구현을 가리키지 않으며, 명세에서 구현을 찾을 때는 이 주석을 역으로 검색한다 (ref: [category-links.md](../../../epistemic-structure/AGENTS/epistemic-rules/category-links.md) "구현과 명세").
+
+- 주석의 경로는 평문으로 적는다 (ref: [reference-markers.md](../../../AGENTS/epistemic-rules/writing-style/reference-markers.md) "표지 뒤에는 대상을 적는다").
+- 구현이 서브모듈처럼 명세와 다른 레포(레포지토리)에 있으면 명세를 둔 레포를 찾을 수 있는 이름(호스트의 소유자와 레포 이름)부터 시작하는 경로와 절 이름을 적는다. 예: `<소유자>/<레포>/epistemic-structure/specification/<문서>.md "<절 이름>"`.
 
 ## 주석과 스크립트 머리의 이력
 

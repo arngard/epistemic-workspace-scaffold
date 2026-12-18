@@ -1,6 +1,6 @@
 ---
 date created: 2026-07-05
-date modified: 2026-11-07
+date modified: 2026-12-19
 tags: [agents, 규칙, 문서관리, epistemic-rules]
 ---
 
@@ -30,7 +30,7 @@ tags: [agents, 규칙, 문서관리, epistemic-rules]
 
 ## 문서 분할 크기
 
-`strategy/` 아래의 개별 근거 문서(`why-*.md`)와 같이 "작은 단위로 쪼개기 쉬운" 문서는, 분할 크기를 잘못 잡으면 분리 후 흡수 또는 흡수 후 분리를 반복하는 수습이 생긴다.
+`strategy/response/` 아래의 개별 근거 문서(`why-*.md`)와 같이 "작은 단위로 쪼개기 쉬운" 문서는, 분할 크기를 잘못 잡으면 분리 후 흡수 또는 흡수 후 분리를 반복하는 수습이 생긴다.
 
 - 기본: 근거가 정본 문서(예: `document-units.md`, `core-constraints.md` 등) 한 문단으로 녹일 수 있으면 별도 파일로 분리하지 않는다.
 - 분리 시점: 해당 근거가 다른 문서에서 독립적으로 반복 참조되거나, 본문이 정본 문서의 흐름을 끊을 만큼 커질 때.

@@ -75,7 +75,7 @@ class FieldKeyTest(unittest.TestCase):
         self.assertIn("date created 값 형식 오류", got[0][1])
 
     def test_strategy_field_without_space_is_missing(self):
-        rel = "epistemic-structure/strategy/s.md"
+        rel = "epistemic-structure/strategy/response/s.md"
         self.doc(CREATED + MODIFIED + TAGS + "importance:high\nurgency: low\n", rel=rel)
         got = [(f.severity, f.message) for f in check_strategy_fields(self.root)]
         self.assertEqual(len(got), 1, got)

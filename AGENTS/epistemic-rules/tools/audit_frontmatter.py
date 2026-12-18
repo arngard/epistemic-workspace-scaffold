@@ -61,36 +61,77 @@ def check_front_matter(root: Path) -> list[Finding]:
 
 
 def check_strategy_fields(root: Path) -> list[Finding]:
-    """전략 문서(epistemic-structure/strategy 4범주 직속)의 추가 필수 속성 검사 (경고).
+    """전략 문서의 자리와 속성 검사 (모두 경고).
 
-    strategy/AGENTS/epistemic-rules.md가 일반 필수 필드 외에 요구하는 importance/urgency를
-    검사한다.
-    하위 폴더 문서와 디스크립터, 부모 문서(같은 이름 폴더 X/가 있는 X.md)에는
-    강제하지 않는다. 부모 문서는 그 폴더를 소개하는 문서이지 결정 문서가
-    아니다 (ref: folder-structure.md "폴더 구조와 디스크립터"). 경고 수준으로 두는 것은
-    자식/메타 레포의 채택 여부가 정책 결정이기 때문 - 상향(위반) 여부는 사용자
-    결정.
+    - strategy/ 직속의 결정 문서: 두 부모 문서(direction.md, response.md), 디스크립터,
+      CLAUDE.md, 색인이 아닌 md는 direction/이나 response/에 둔다
+      (ref: strategy/AGENTS/epistemic-rules.md).
+    - 대응안 문서(strategy/response/ 직속)의 추가 필수 속성 importance, urgency 누락
+      (ref: strategy/response/AGENTS/epistemic-rules.md). 디스크립터, 색인, 부모 문서(같은
+      이름 폴더 X/가 있는 X.md), 하위 문서 폴더 아래 문서에는 강제하지 않는다. 부모 문서는
+      그 폴더를 소개하는 문서이지 결정 문서가 아니다 (ref: folder-structure.md "폴더
+      구조와 디스크립터").
+    - 지향 문서(strategy/direction/ 아래, 규범 폴더, 디스크립터, 색인 제외)의 importance,
+      urgency (ref: strategy/direction/AGENTS/epistemic-rules.md).
+    경고 수준으로 두는 것은 자식/메타 레포의 채택 여부가 정책 결정이기 때문 - 상향(위반)
+    여부는 사용자 결정.
     """
     out: list[Finding] = []
-    d = root / STRATEGY_DIR
-    if not d.is_dir():
-        return out
-    for p in sorted(d.iterdir()):
-        if not (p.is_file() and p.suffix == ".md"):
-            continue
-        if p.name == DESCRIPTOR_NAME or p.name in EXEMPT_FILENAMES:
-            continue
-        if (d / p.stem).is_dir():
-            continue  # 부모 문서
+
+    def skipped(p: Path) -> bool:
+        return p.name in (DESCRIPTOR_NAME, *EXEMPT_FILENAMES) or is_index_file(p.name)
+
+    def front(p: Path) -> "str | None":
         m = FRONT_MATTER_RE.match(read(p))
-        if not m:
-            continue  # front matter 부재는 check_front_matter가 잡는다
-        body = m.group(1)
+        return m.group(1) if m else None  # front matter 부재는 check_front_matter가 잡는다
+
+    d = root / STRATEGY_DIR
+    if d.is_dir():
+        for p in sorted(d.iterdir()):
+            if not (p.is_file() and p.suffix == ".md") or skipped(p):
+                continue
+            if p.name in ("direction.md", "response.md"):
+                continue
+            out.append(Finding(
+                WARNING, "strategy", str(p.relative_to(root)),
+                "전략 결정 문서는 direction/(지향)이나 response/(대응안)에 둔다 "
+                "(ref: strategy/AGENTS/epistemic-rules.md)",
+            ))
+
+    d = root / STRATEGY_RESPONSE_DIR
+    if d.is_dir():
+        for p in sorted(d.iterdir()):
+            if not (p.is_file() and p.suffix == ".md") or skipped(p):
+                continue
+            if (d / p.stem).is_dir():
+                continue  # 부모 문서
+            body = front(p)
+            if body is None:
+                continue
+            for field in STRATEGY_FIELDS:
+                if not re.search(field_key_pattern(field), body, re.MULTILINE):
+                    out.append(Finding(
+                        WARNING, "strategy", str(p.relative_to(root)),
+                        f"대응안 문서 추가 필수 속성 누락 - {field} "
+                        "(ref: strategy/response/AGENTS/epistemic-rules.md)",
+                    ))
+
+    prefix = tuple(STRATEGY_DIRECTION_DIR.split("/"))
+    for p in iter_md_files(root):
+        parts = p.relative_to(root).parts
+        if parts[:len(prefix)] != prefix:
+            continue
+        if skipped(p) or in_norms_dir(root, p.parent):
+            continue
+        body = front(p)
+        if body is None:
+            continue
         for field in STRATEGY_FIELDS:
-            if not re.search(field_key_pattern(field), body, re.MULTILINE):
+            if re.search(field_key_pattern(field), body, re.MULTILINE):
                 out.append(Finding(
                     WARNING, "strategy", str(p.relative_to(root)),
-                    f"전략 문서 추가 필수 속성 누락 - {field} (ref: strategy/AGENTS/epistemic-rules.md)",
+                    f"지향 문서에 대응안 속성 - {field}는 두지 않는다 "
+                    "(ref: strategy/direction/AGENTS/epistemic-rules.md)",
                 ))
     return out
 
