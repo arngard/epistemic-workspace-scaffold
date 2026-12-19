@@ -378,12 +378,30 @@ def marked_links(line: str) -> "list[tuple[str, str | None]]":
     return out
 
 
+SPEC_RANK = CATEGORY_ORDER.index("specification")
+
+
+def _is_implementation(root: Path, resolved: "Path | None") -> bool:
+    """resolved가 implementation/ 아래 구현물인가. 그 안의 규범 폴더, 디스크립터, 색인은 아니다."""
+    if resolved is None:
+        return False
+    try:
+        parts = resolved.relative_to(os.path.abspath(root)).parts
+    except ValueError:
+        return False
+    if len(parts) < 2 or parts[0] != "implementation":
+        return False
+    return not (parts[-1] in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(parts[-1])
+                or NORMS_DIR_NAME in parts[:-1])
+
+
 def check_category_order(root: Path) -> list[Finding]:
     """근거 링크(ref:, sub:)의 범주 순서 검사 (경고).
 
     epistemic-structure/ 아래 범주 문서가 순서 knowledge, direction, strategy, ontology,
     specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
-    가리키면 경고한다. 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
+    가리키면 경고한다. 명세 문서가 표지와 관계없이 implementation/ 아래 구현물을 가리켜도
+    경고한다(구현이 명세를 가리킨다). 이 구현물 경우 밖에서는 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
     epistemic-structure 밖 포함)이거나 대상이 ontology면 보지 않는다. 같은 자리 안의
     방향, 표지 없는 링크, see: 링크는 보지 않는다(의미 감사 몫). "출처", "근거 자료"
     제목 아래 절(같거나 높은 레벨의 다음 제목 전까지)의 링크와 코드 펜스, 인라인 코드,
@@ -412,9 +430,15 @@ def check_category_order(root: Path) -> list[Finding]:
                 continue
             line = re.sub(r"`[^`\n]*`", "C", raw)
             for target, marker in marked_links(line):
+                resolved = resolve_link(path, target)
+                if src == SPEC_RANK and _is_implementation(root, resolved):
+                    out.append(Finding(
+                        WARNING, "category-order", rel,
+                        f"명세가 구현을 가리킨다. 구현이 명세를 가리키게 뒤집는다 -> {target}",
+                    ))
+                    continue
                 if marker not in ("ref", "sub"):
                     continue
-                resolved = resolve_link(path, target)
                 dst = None if resolved is None else category_rank(root, resolved)
                 if dst is None or dst <= src or dst == ONTOLOGY_RANK:
                     continue

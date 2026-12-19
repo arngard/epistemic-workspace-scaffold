@@ -126,6 +126,19 @@ class CategoryOrderTest(Base):
         got = [f for f in check_reference_markers(self.root) if f.path == KNOW]
         self.assertEqual(len(got), 1, got)
 
+    def test_spec_to_implementation_warns(self):
+        self.write("implementation/app/main.py", "")
+        self.write("implementation/AGENTS/epistemic-rules.md", FM)
+        self.write(E + "/specification/s.md", FM
+                   + "구현은 [main.py](../../implementation/app/main.py)에 있다.\n"
+                   + "규범은 [규범](../../implementation/AGENTS/epistemic-rules.md)에 있다.\n"
+                   + "안내는 [d](../../implementation/app/AGENTS.md), [i](../../implementation/app/INDEX.md)\n"
+                   + "\n## 출처\n\n- [main.py](../../implementation/app/main.py)\n")
+        self.write(E + "/strategy/p.md", RESP_FM + "진단 대상 [main.py](../../implementation/app/main.py)\n")
+        got = self.found()
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("명세가 구현을 가리킨다", got[0][2])
+
     def test_unmarked_after_closed_paren_exempt(self):
         self.know("(ref: [k.md](k.md)) 그리고 [s.md](../specification/s.md)\n")
         self.assertEqual(self.found(), [])
