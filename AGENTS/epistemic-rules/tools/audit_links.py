@@ -396,12 +396,12 @@ def _is_implementation(root: Path, resolved: "Path | None") -> bool:
 
 
 def check_category_order(root: Path) -> list[Finding]:
-    """근거 링크(ref:, sub:)의 범주 순서 검사 (경고).
+    """근거 링크(ref:, sub:)의 범주 순서 검사 (위반).
 
     epistemic-structure/ 아래 범주 문서가 순서 knowledge, direction, strategy, ontology,
     specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
-    가리키면 경고한다. 명세 문서가 표지와 관계없이 implementation/ 아래 구현물을 가리켜도
-    경고한다(구현이 명세를 가리킨다). 이 구현물 경우 밖에서는 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
+    가리키면 위반으로 낸다. 명세 문서가 표지와 관계없이 implementation/ 아래 구현물을 가리켜도
+    위반으로 낸다(구현이 명세를 가리킨다). 이 구현물 경우 밖에서는 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
     epistemic-structure 밖 포함)이거나 대상이 ontology면 보지 않는다. 같은 자리 안의
     방향, 표지 없는 링크, see: 링크는 보지 않는다(의미 감사 몫). "출처", "근거 자료"
     제목 아래 절(같거나 높은 레벨의 다음 제목 전까지)의 링크와 코드 펜스, 인라인 코드,
@@ -433,7 +433,7 @@ def check_category_order(root: Path) -> list[Finding]:
                 resolved = resolve_link(path, target)
                 if src == SPEC_RANK and _is_implementation(root, resolved):
                     out.append(Finding(
-                        WARNING, "category-order", rel,
+                        VIOLATION, "category-order", rel,
                         f"명세가 구현을 가리킨다. 구현이 명세를 가리키게 뒤집는다 -> {target}",
                     ))
                     continue
@@ -443,7 +443,7 @@ def check_category_order(root: Path) -> list[Finding]:
                 if dst is None or dst <= src or dst == ONTOLOGY_RANK:
                     continue
                 out.append(Finding(
-                    WARNING, "category-order", rel,
+                    VIOLATION, "category-order", rel,
                     f"근거 링크가 범주 순서를 거스른다({CATEGORY_ORDER[src]} -> "
                     f"{CATEGORY_ORDER[dst]}) -> {target}",
                 ))

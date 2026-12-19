@@ -115,13 +115,15 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
      (내용은 CRLF를 LF로 바꿔 비교. .agents/skills에만 있는 스킬은 허용.
       경로 단계의 심볼릭 링크와 정션은 따라가지 않고 위반, 일반 파일이 아니거나
       읽지 못한 SKILL.md도 위반. .claude/skills가 없으면 보지 않음)
- 33. 근거 링크(ref:, sub: 표지 링크)의 범주 순서 - 경고
+ 33. 근거 링크(ref:, sub: 표지 링크)의 범주 순서와 명세가 가리키는 구현물 - 위반
      (epistemic-structure/ 아래 범주 문서가 순서 knowledge, direction, strategy,
       ontology, specification에서 뒤 자리 문서를 가리키면 검출. 자리는
       epistemic-structure/ 바로 아래 범주 폴더로 정함. 출발과 대상 모두
       규범 폴더, 디스크립터, CLAUDE.md, 색인, 범주 부모 문서는
       순서 밖이라 보지 않음. ontology 대상, epistemic-structure 밖 대상, 같은 자리
-      안, see: 링크, 표지 없는 링크는 보지 않음. "출처", "근거 자료" 제목 아래 절과
+      안, see: 링크, 표지 없는 링크는 보지 않음. 다만 명세 문서(specification.md
+      제외)가 implementation/ 아래 구현물(규범 폴더, 디스크립터, 색인 밖)을 가리키면
+      표지와 관계없이 검출. "출처", "근거 자료" 제목 아래 절과
       코드 펜스, 인라인 코드 안은 제외. 표지 인식은 항목 24와 같다.
       ref: epistemic-structure/AGENTS/epistemic-rules/category-links.md)
 
