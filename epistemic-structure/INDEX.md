@@ -3,7 +3,7 @@
 # epistemic-structure 색인
 
 - [direction.md](direction.md), [direction/INDEX.md](direction/INDEX.md) - 우리가 추구하는 목적, 원칙, 지향점(무엇을 추구하는가)
-- [knowledge.md](knowledge.md), [knowledge/INDEX.md](knowledge/INDEX.md) - 바깥 세상의 사실, 환경, 벤치마크(세상이 어떠한가)
+- [knowledge.md](knowledge.md), [knowledge/INDEX.md](knowledge/INDEX.md) - 조사, 관찰, 시험으로 확인한 사실, 환경, 벤치마크(세상이 어떠한가)
 - [ontology.md](ontology.md), [ontology/INDEX.md](ontology/INDEX.md) - 도메인 개념과 용어의 정의(우리 도메인에 무엇이 존재하는가)
-- [specification.md](specification.md), [specification/INDEX.md](specification/INDEX.md) - 기획의 규칙, 디자인의 상호작용, 기술의 구조와 동작 등 적용 중인 요구사항과 예외의 명세(무엇이 어떻게 되어야 하는가)
+- [specification.md](specification.md), [specification/INDEX.md](specification/INDEX.md) - 기획의 규칙, 디자인의 상호작용, 기술의 구조와 동작 등 요구사항과 예외의 명세(무엇이 어떻게 되어야 하는가)
 - [strategy.md](strategy.md), [strategy/INDEX.md](strategy/INDEX.md) - 상황을 진단하고 대안을 견주어 정한 방안과 그 근거(왜 이렇게 하기로 했는가)
