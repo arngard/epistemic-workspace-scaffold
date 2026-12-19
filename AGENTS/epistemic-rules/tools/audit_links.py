@@ -185,10 +185,26 @@ OLD_MARKER_RE = re.compile(r"(?<![\w.])(cf|ref)\.(?=\s)")
 LINE_HEAD_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+\.|>)\s+)*(?:\[\^[^\]\s]+\]:\s*)?")
 HEAD_MARKER_RE = re.compile(r"^(ref|sub|see):(.*)$")
 PAREN_MARKER_RE = re.compile(r"\((ref|sub|see):([^)]*)")
+# 괄호 안이나 줄 머리 표지의 줄에서 세미콜론 뒤에 온 표지(`(ref: A; see: B)`).
+SEMI_MARKER_RE = re.compile(r";\s*(ref|sub|see):([^);]*)")
 _LINK_UNIT = r'\[[^\]]*\]\([^)\s]+\)(?:\s*"[^"\n]*")?'
 # 명사에 바로 붙인 동격 괄호(예: 히스토리 문서([x](x)))는 그 명사를 가리키는 녹인
 # 링크라 제외하고, 공백 뒤에 따로 둔 괄호만 본다.
 PAREN_LINK_ONLY_RE = re.compile(rf"(?:^|(?<=\s))\(\s*{_LINK_UNIT}(?:\s*,\s*{_LINK_UNIT})*\s*\)")
+
+
+def _semicolon_markers(line: str, head_marker: "str | None") -> "list[tuple[re.Match, int]]":
+    """세미콜론 뒤 표지와 그 범위 끝. 감싼 괄호가 있으면 그 괄호 끝, 없으면 줄 머리
+    표지가 있을 때만 줄 끝까지 걸린다. 그 밖의 산문 속 "; see:"는 표지가 아니다."""
+    ends = [(p.start(), _paren_end(line, p.start())) for p in re.finditer(r"\(", line)]
+    out = []
+    for m in SEMI_MARKER_RE.finditer(line):
+        outer = [e for s, e in ends if s < m.start() < e]
+        if outer:
+            out.append((m, min(outer)))
+        elif head_marker:
+            out.append((m, len(line)))
+    return out
 
 
 def _marker_tail_problem(marker: str, tail: str) -> "str | None":
@@ -241,7 +257,9 @@ def check_reference_markers(root: Path) -> list[Finding]:
                 problem = _marker_tail_problem(head.group(1), head.group(2))
                 if problem:
                     out.append(Finding(VIOLATION, "ref-marker", rel, f"{problem} -> {quote}"))
-            for pm in PAREN_MARKER_RE.finditer(line):
+            pms = list(PAREN_MARKER_RE.finditer(line))
+            pms += [m for m, _ in _semicolon_markers(line, head and head.group(1))]
+            for pm in pms:
                 problem = _marker_tail_problem(pm.group(1), pm.group(2))
                 if problem:
                     out.append(Finding(VIOLATION, "ref-marker", rel, f"{problem} -> {quote}"))
@@ -338,10 +356,12 @@ def _paren_end(line: str, start: int) -> int:
 def marked_links(line: str) -> "list[tuple[str, str | None]]":
     """줄 안 링크마다 (대상, 표지)를 낸다. 표지는 ref, sub, see 또는 None.
 
-    표지 인식은 check_reference_markers와 같다(줄 머리, 여는 괄호 바로 뒤. 표 행은 괄호만).
+    표지 인식은 check_reference_markers와 같다(줄 머리, 여는 괄호 바로 뒤, 괄호나 줄 머리
+    표지의 줄 안 세미콜론 뒤. 표 행은 줄 머리를 보지 않는다).
     링크는 자기를 감싼 가장 안쪽 괄호 표지를, 없으면 줄 머리 표지를 받는다. 괄호 표지의
     범위는 짝이 맞는 닫는 괄호까지, 줄 머리 표지는 줄 끝까지라 쉼표로 나열한 링크도 모두
-    그 표지를 받는다.
+    그 표지를 받는다. 괄호 안에서 세미콜론 뒤에 온 표지(`(ref: A; see: B)`)는 거기서
+    그 괄호 끝까지를 덮는다.
     """
     head_marker = None
     if not line.lstrip().startswith("|"):
@@ -349,6 +369,7 @@ def marked_links(line: str) -> "list[tuple[str, str | None]]":
         head_marker = hm.group(1) if hm else None
     spans = [(m.start(), _paren_end(line, m.start()), m.group(1))
              for m in re.finditer(r"\((ref|sub|see):", line)]
+    spans += [(m.start(), end, m.group(1)) for m, end in _semicolon_markers(line, head_marker)]
     out: "list[tuple[str, str | None]]" = []
     for lm in LINK_RE.finditer(line):
         inner = [s for s in spans if s[0] < lm.start() and lm.end() <= s[1]]
@@ -357,12 +378,30 @@ def marked_links(line: str) -> "list[tuple[str, str | None]]":
     return out
 
 
+SPEC_RANK = CATEGORY_ORDER.index("specification")
+
+
+def _is_implementation(root: Path, resolved: "Path | None") -> bool:
+    """resolved가 implementation/ 아래 구현물인가. 그 안의 규범 폴더, 디스크립터, 색인은 아니다."""
+    if resolved is None:
+        return False
+    try:
+        parts = resolved.relative_to(os.path.abspath(root)).parts
+    except ValueError:
+        return False
+    if len(parts) < 2 or parts[0] != "implementation":
+        return False
+    return not (parts[-1] in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(parts[-1])
+                or NORMS_DIR_NAME in parts[:-1])
+
+
 def check_category_order(root: Path) -> list[Finding]:
     """근거 링크(ref:, sub:)의 범주 순서 검사 (경고).
 
     epistemic-structure/ 아래 범주 문서가 순서 knowledge, direction, strategy, ontology,
     specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
-    가리키면 경고한다. 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
+    가리키면 경고한다. 명세 문서가 표지와 관계없이 implementation/ 아래 구현물을 가리켜도
+    경고한다(구현이 명세를 가리킨다). 이 구현물 경우 밖에서는 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
     epistemic-structure 밖 포함)이거나 대상이 ontology면 보지 않는다. 같은 자리 안의
     방향, 표지 없는 링크, see: 링크는 보지 않는다(의미 감사 몫). "출처", "근거 자료"
     제목 아래 절(같거나 높은 레벨의 다음 제목 전까지)의 링크와 코드 펜스, 인라인 코드,
@@ -391,9 +430,15 @@ def check_category_order(root: Path) -> list[Finding]:
                 continue
             line = re.sub(r"`[^`\n]*`", "C", raw)
             for target, marker in marked_links(line):
+                resolved = resolve_link(path, target)
+                if src == SPEC_RANK and _is_implementation(root, resolved):
+                    out.append(Finding(
+                        WARNING, "category-order", rel,
+                        f"명세가 구현을 가리킨다. 구현이 명세를 가리키게 뒤집는다 -> {target}",
+                    ))
+                    continue
                 if marker not in ("ref", "sub"):
                     continue
-                resolved = resolve_link(path, target)
                 dst = None if resolved is None else category_rank(root, resolved)
                 if dst is None or dst <= src or dst == ONTOLOGY_RANK:
                     continue
