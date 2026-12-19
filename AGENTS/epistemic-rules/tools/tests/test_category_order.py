@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from _audit_core import WARNING  # noqa: E402
+from _audit_core import VIOLATION  # noqa: E402
 from audit import run_audit  # noqa: E402
 from audit_frontmatter import check_strategy_fields  # noqa: E402
 from audit_links import check_category_order, check_reference_markers  # noqa: E402
@@ -45,14 +45,14 @@ class CategoryOrderTest(Base):
     def know(self, body):
         self.write(KNOW, FM + body)
 
-    def test_backward_ref_warns(self):
+    def test_backward_ref_violates(self):
         self.know("- ref: [s.md](../specification/s.md)\n")
         got = self.found()
         self.assertEqual(len(got), 1, got)
-        self.assertEqual(got[0][:2], (WARNING, KNOW))
+        self.assertEqual(got[0][:2], (VIOLATION, KNOW))
         self.assertIn("(knowledge -> specification)", got[0][2])
 
-    def test_backward_sub_in_paren_warns(self):
+    def test_backward_sub_in_paren_violates(self):
         self.know("근거다 (sub: [p.md](../strategy/p.md)).\n")
         self.assertEqual(len(self.found()), 1)
 
@@ -61,13 +61,13 @@ class CategoryOrderTest(Base):
         self.know("")
         self.assertEqual(self.found(), [])
 
-    def test_knowledge_to_direction_warns(self):
+    def test_knowledge_to_direction_violates(self):
         self.know("ref: [d.md](../direction/d.md)\n")
         got = self.found()
         self.assertEqual(len(got), 1, got)
         self.assertIn("(knowledge -> direction)", got[0][2])
 
-    def test_direction_to_strategy_warns(self):
+    def test_direction_to_strategy_violates(self):
         self.write(E + "/direction/d.md", FM + "ref: [p.md](../strategy/p.md)\n")
         got = self.found()
         self.assertEqual(len(got), 1, got)
@@ -126,7 +126,7 @@ class CategoryOrderTest(Base):
         got = [f for f in check_reference_markers(self.root) if f.path == KNOW]
         self.assertEqual(len(got), 1, got)
 
-    def test_spec_to_implementation_warns(self):
+    def test_spec_to_implementation_violates(self):
         self.write("implementation/app/main.py", "")
         self.write("implementation/AGENTS/epistemic-rules.md", FM)
         self.write(E + "/specification/s.md", FM
@@ -138,6 +138,7 @@ class CategoryOrderTest(Base):
         got = self.found()
         self.assertEqual(len(got), 1, got)
         self.assertIn("명세가 구현을 가리킨다", got[0][2])
+        self.assertEqual(got[0][0], VIOLATION)
 
     def test_unmarked_after_closed_paren_exempt(self):
         self.know("(ref: [k.md](k.md)) 그리고 [s.md](../specification/s.md)\n")

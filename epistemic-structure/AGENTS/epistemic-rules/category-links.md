@@ -1,6 +1,6 @@
 ---
 date created: 2026-12-19
-date modified: 2026-12-19
+date modified: 2026-12-20
 tags: [epistemic-structure, epistemic-rules, 링크]
 description: 범주 사이의 링크를 근거 링크, 용어 링크, 출처 표기, 진단 대상 링크로 나누고 근거 링크가 따를 추상적 존재 순서를 정한 규약
 ---
@@ -58,4 +58,4 @@ description: 범주 사이의 링크를 근거 링크, 용어 링크, 출처 표
 
 ## 검사
 
-형식 감사는 범주 문서의 `ref:`, `sub:` 링크가 knowledge, direction, strategy, ontology, specification 순서에서 뒤 자리를 가리키면 경고한다. 명세 문서(범주 부모 문서 `specification.md`는 순서 밖이라 뺀다)가 표지와 관계없이 `implementation/` 아래 구현물(규범 폴더, 디스크립터, 색인 밖)을 가리켜도 경고한다. ontology를 가리키는 링크, 출처 절과 근거 자료 절의 링크, `reference/`를 가리키는 링크는 경고하지 않는다. 같은 자리 안의 방향, 표지 없는 근거 링크(역방향 본문 링크가 진단 대상 링크인지의 구분 포함), 출처 절에 섞인 근거 링크, 앞 자리가 ontology에 범위를 맡긴 `sub:`, 구현 주석은 의미 감사가 본다. 자리마다 무엇을 가리켜야 하는지는 검사하지 않는다. 지향과 면제 사실 때문에 예외가 많다.
+형식 감사는 범주 문서의 `ref:`, `sub:` 링크가 knowledge, direction, strategy, ontology, specification 순서에서 뒤 자리를 가리키면 위반으로 낸다. 명세 문서(범주 부모 문서 `specification.md`는 순서 밖이라 뺀다)가 표지와 관계없이 `implementation/` 아래 구현물(규범 폴더, 디스크립터, 색인 밖)을 가리켜도 위반으로 낸다. ontology를 가리키는 링크, 출처 절과 근거 자료 절의 링크, `reference/`를 가리키는 링크는 검사하지 않는다. 같은 자리 안의 방향, 표지 없는 근거 링크(역방향 본문 링크가 진단 대상 링크인지의 구분 포함), 출처 절에 섞인 근거 링크, 앞 자리가 ontology에 범위를 맡긴 `sub:`, 구현 주석은 의미 감사가 본다. 자리마다 무엇을 가리켜야 하는지는 검사하지 않는다. 지향과 면제 사실 때문에 예외가 많다.
