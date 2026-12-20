@@ -202,8 +202,10 @@ def check_index_sources(root: Path) -> list[Finding]:
                 warn(name, f"{key}의 비ASCII 문장 부호 '{ch}' "
                            f"(U+{ord(ch):04X}) - {hint}")
 
-        if SELF_KEY in data:
-            punct(SELF_KEY, STRUCTURE_KEY, data[SELF_KEY].get(STRUCTURE_KEY))
+        own = data.get(SELF_KEY, {})
+        for key, value in own.items():
+            punct(SELF_KEY, key, value)
+        if STRUCTURE_KEY in own:
             for name in data:
                 if name != SELF_KEY:
                     warn(name, '순차 분류로 선언한 폴더의 "." 밖 항목. '
@@ -216,6 +218,8 @@ def check_index_sources(root: Path) -> list[Finding]:
         if not in_ref:
             out += _check_front_matter_descriptions(root, kids)
         for name, fields in data.items():
+            if name == SELF_KEY:
+                continue
             if name not in files and name not in folders:
                 if in_ref:
                     warn(name, "대상 자료가 없음. 자료가 사라졌는지 확인한다")

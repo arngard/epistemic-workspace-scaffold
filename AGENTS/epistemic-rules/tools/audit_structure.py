@@ -10,7 +10,8 @@ from pathlib import Path
 from _audit_core import *  # noqa: F401,F403 - Finding, 상수, 공용 헬퍼
 from _bundle_core import file_digest
 from _index_core import (
-    IndexFormatError, front_matter_description, sequential_tops, under_sequential)
+    IndexFormatError, flat_reason, front_matter_description, sequential_tops,
+    under_sequential)
 
 
 def _sequential_leftovers(root: Path, d: Path) -> list[Finding]:
@@ -26,8 +27,22 @@ def _sequential_leftovers(root: Path, d: Path) -> list[Finding]:
     return out
 
 
+def _flat_declared(d: Path) -> bool:
+    """디스크립터가 있는 폴더가 INDEX.yaml에 flat을 선언했으면 참."""
+    if not (d / DESCRIPTOR_NAME).is_file():
+        return False
+    try:
+        return flat_reason(d) is not None
+    except IndexFormatError:
+        return False
+
+
 def check_descriptors(root: Path) -> list[Finding]:
     """모든 폴더가 디스크립터(AGENTS.md)를 갖는지, 폴더 직속 md 수 임계를 검사.
+
+    INDEX.yaml의 "." 항목에 flat(면제 사유)을 선언한 폴더는 임계 경고를 내지
+    않는다. 선언은 디스크립터가 있는 폴더에서만 읽고, INDEX.yaml 형식 오류는
+    면제 없음으로 본다(형식 오류는 색인 감사가 따로 알린다).
 
     순차 분류 최상위의 자손 폴더는 디스크립터 의무와 분화 권고에서 뺀다.
     분화의 단위를 최상위의 structure 선언이 정하기 때문이다. 그 폴더에 남은
@@ -58,7 +73,7 @@ def check_descriptors(root: Path) -> list[Finding]:
             if p.is_file() and p.suffix == ".md" and p.name not in EXEMPT_FILENAMES
             and not is_index_file(p.name) and not is_git_ignored(root, p)
         ]
-        if len(direct_md) > FOLDER_MD_LIMIT:
+        if len(direct_md) > FOLDER_MD_LIMIT and not _flat_declared(d):
             out.append(Finding(
                 WARNING, "folder-size", str(rel),
                 f"폴더 직속 md {len(direct_md)}개 (> {FOLDER_MD_LIMIT}). 하위 폴더 분화 권고",

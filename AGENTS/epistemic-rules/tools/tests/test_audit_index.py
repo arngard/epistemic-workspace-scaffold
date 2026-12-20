@@ -307,6 +307,50 @@ class IndexAuditTest(unittest.TestCase):
         self.assertEqual(check_index_sources(self.root), [])
 
 
+    def folder_size(self):
+        return [f.path.replace("\\", "/") for f in check_descriptors(self.root)
+                if f.category == "folder-size"]
+
+    def test_flat_declaration_exempts_folder_size(self):
+        for i in range(26):
+            self.write("s/d%02d.md" % i, FM_FULL)
+        self.assertEqual(self.folder_size(), ["s"])
+        self.write("s/INDEX.yaml", '".":\n  flat: 노드 카탈로그라 나누지 않는다\n')
+        self.assertEqual(self.folder_size(), [])
+        # 하위 폴더로 이어지지 않는다
+        self.write("s/t/AGENTS.md", FM_FULL)
+        for i in range(26):
+            self.write("s/t/d%02d.md" % i, FM_FULL)
+        self.assertEqual(self.folder_size(), ["s/t"])
+
+    def test_flat_broken_or_without_descriptor_keeps_warning(self):
+        for i in range(26):
+            self.write("s/d%02d.md" % i, FM_FULL)
+        for body in ('".":\n  flat: ""\n',
+                     '".":\n  flat: a\n  structure: b\n'):
+            self.write("s/INDEX.yaml", body)
+            self.assertEqual(self.folder_size(), ["s"])
+        self.write("s/INDEX.yaml", '".":\n  flat: 이유\n')
+        (self.root / "s/AGENTS.md").unlink()
+        self.assertEqual(self.folder_size(), ["s"])
+
+    def test_flat_folder_is_ordinary_index_folder(self):
+        self.write("s/INDEX.yaml",
+                   '".":\n  flat: 이유\n"x.md":\n  description: y\n')
+        build(self.root)
+        self.assertEqual(check_index_files(self.root), [])
+        msgs = [f.message for f in check_index_sources(self.root)
+                if f.path == "s/INDEX.yaml"]
+        self.assertEqual(len(msgs), 1)  # x.md 설명 위치 경고만
+        self.assertIn("front matter", msgs[0])
+        self.assertIn("x.md", (self.root / "s/INDEX.md").read_text(encoding="utf-8"))
+
+    def test_flat_punctuation_warns(self):
+        self.write("s/INDEX.yaml", '".":\n  flat: 이유' + DASH + '설명\n')
+        msgs = [f.message for f in check_index_sources(self.root)
+                if f.path == "s/INDEX.yaml"]
+        self.assertTrue(any("flat" in m for m in msgs), msgs)
+
 class ChangedBehaviorTest(unittest.TestCase):
     """색인 쪽 파일이 기존 검사에서 다르게 다뤄지는 동작."""
 
