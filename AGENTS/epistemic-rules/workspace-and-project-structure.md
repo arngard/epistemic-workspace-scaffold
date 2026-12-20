@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-19
+date modified: 2026-12-20
 tags: [agents, 워크스페이스, epistemic-rules]
 ---
 
@@ -14,7 +14,7 @@ tags: [agents, 워크스페이스, epistemic-rules]
 
 폴더는 두 종류로 나뉜다.
 
-- 워크스페이스 scaffolding(골격): 워크스페이스를 처음 세팅할 때 만들어지는 고정 골격. 정보가 어디에 놓이는지를 결정하는 구조. 프로젝트 수명 동안 추가되거나 사라지지 않는다. 루트에는 골격만 두고, `epistemic-structure/` 안에는 다섯 범주만 둔다.
+- 워크스페이스 scaffolding(골격): 워크스페이스를 처음 세팅할 때 만들어지는 고정 골격. 정보가 어디에 놓이는지를 결정하는 구조. 프로젝트 수명 동안 추가되거나 사라지지 않는다. 루트에는 골격만 두고, `epistemic-structure/` 안에는 다섯 범주만 두며, `ontology/` 안에는 네 구성 요소 폴더(`entity/`, `relation/`, `abstract/`, `function/`)를 둔다.
 - 콘텐츠: 작업하면서 생기고 변하는 실제 산출물. 문서 파일, 프로젝트 폴더 등. 콘텐츠는 범주 폴더와 `implementation/`, `reference/` 안에서 시작하므로 골격과 같은 층에 섞이지 않는다.
 
 콘텐츠와 같은 층에 놓이는 운영 파일(`AGENTS.md`, `CLAUDE.md`, `AGENTS/`, `INDEX*.md`, `INDEX.yaml`)은 대문자 이름으로 구분되고 파일시스템 정렬에서도 앞에 모인다. 골격이 사라지지 않는다는 성질은 감사 도구가 골격 이름 목록으로 안다.
@@ -43,7 +43,11 @@ tags: [agents, 워크스페이스, epistemic-rules]
 ├── epistemic-structure.md
 ├── epistemic-structure/                <- 코드로 표현할 수 없는 지식
 │   ├── ontology.md                     <- 부모 문서: X.md는 같은 이름 폴더 X/를 소개한다 (이하 같음)
-│   ├── ontology/                       <- 도메인 개념 정의 ("우리 도메인에 무엇이 존재하는가")
+│   ├── ontology/                       <- 개념의 정의 ("우리가 쓰는 개념은 무엇이고 어디까지인가")
+│   │   ├── entity.md, entity/          <- 개체 하나의 정의와 하위 속성
+│   │   ├── relation.md, relation/      <- 개체 사이의 관계
+│   │   ├── abstract.md, abstract/      <- 여러 개체를 묶는 상위 유형
+│   │   └── function.md, function/      <- 개체 하나의 기능이나 현상
 │   ├── knowledge.md
 │   ├── knowledge/                      <- 확인한 사실, 환경, 벤치마크 ("세상이 어떠한가")
 │   ├── direction.md

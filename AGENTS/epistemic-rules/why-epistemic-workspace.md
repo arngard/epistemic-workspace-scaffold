@@ -1,6 +1,6 @@
 ---
 date created: 2026-07-06
-date modified: 2026-12-19
+date modified: 2026-12-20
 tags: [agents, 문서관리, 철학, epistemic-rules]
 ---
 
@@ -20,7 +20,7 @@ tags: [agents, 문서관리, 철학, epistemic-rules]
 
 시스템을 층위로 잘라 설명한다는 발상의 예시는 Zachman Framework, Domain-Driven Design, Architecture Decision Record, 아리스토텔레스의 네 원인, Popper의 세 세계 등이 있다. 이 스캐폴드는 AI와의 협업 맥락에 맞춰 설계 문서를 다섯 범주로 분류한다.
 
-- Ontology: 우리 도메인에 무엇이 존재하는가
+- Ontology: 우리가 쓰는 개념은 무엇이고 어디까지인가
 - Knowledge: 세상이 어떠한가
 - Direction: 무엇을 추구하는가
 - Strategy: 왜 이렇게 하기로 했는가

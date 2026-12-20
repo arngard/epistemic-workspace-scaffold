@@ -110,6 +110,7 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
  31. epistemic-structure/ 아래에서 디스크립터는 있는데 같은 층에 같은 이름의
      부모 문서(X.md)가 없는 폴더 - 경고
      (규범 폴더, 순차 분류 최상위와 그 자손, 이름이 날짜인 폴더 제외.
+     ontology/ 직속의 네 구성 요소 밖 폴더는 항목 34 소관이라 제외.
      디스크립터 없는 폴더는 항목 7 소관)
  32. 레포 루트 .claude/skills/<이름>/SKILL.md마다 Codex 사본
      .agents/skills/<이름>/SKILL.md의 부재와 내용 차이 - 위반
@@ -127,6 +128,15 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
       표지와 관계없이 검출. "출처", "근거 자료" 제목 아래 절과
       코드 펜스, 인라인 코드 안은 제외. 표지 인식은 항목 24와 같다.
       ref: epistemic-structure/AGENTS/epistemic-rules/category-links.md)
+ 34. 온톨로지 문서의 형식 - 경고
+     (epistemic-structure/ontology/의 네 구성 요소 폴더 entity, relation,
+      abstract, function 아래 문서(하위 문서 폴더 아래 포함)에서 늘 두는 절의
+      헤딩 누락: 개체의 정의, 관계의 관계, 추상의 공통 성질, 하위 분류, 묶는 이유,
+      작용의 주체, 내용, 조건과 결과, 모든 문서의 근거 자료. ontology/ 직속에서
+      네 구성 요소의 부모 문서가 아닌 문서. ontology/ 직속에서 네 구성 요소 밖
+      폴더(폴더마다 한 번, 그 아래 문서의 절은 보지 않음. 항목 31은 이 폴더에 부모
+      문서를 권하지 않음). 디스크립터, CLAUDE.md, 색인, 규범 폴더 제외.
+      ref: epistemic-structure/ontology/AGENTS/epistemic-rules.md)
 
 등재한 진척 기록 폴더: reference/AGENTS.md에 인라인 코드로 적은
 reference/<자료 폴더>/AGENTS/ 안의 md는 자료가 아니라 운영 파일이라 위 항목의
@@ -175,7 +185,7 @@ reference/<자료 폴더>/AGENTS/ 안의 md는 자료가 아니라 운영 파일
   상류 묶음 파일 목록과 출고 목록은 생성기와 함께 쓰는 _bundle_core.py.
 - 검사 함수는 의미별 모듈에 나뉜다: audit_frontmatter(front matter/스키마),
   audit_links(링크/참조), audit_structure(폴더/디스크립터/이식성),
-  audit_worklog(STATUS/TASK_TREE), audit_content(분량/시간성/문장 부호),
+  audit_worklog(STATUS/TASK_TREE), audit_content(분량/시간성/문장 부호/온톨로지 절),
   audit_index(색인 정합/설명 원본), audit_bundle(상류 묶음 출처 태그/동일성),
   audit_extensions(루트 확장 검사 실행).
 - 감사 밖의 태그 도구 tag_inventory.py(읽기 전용)와 retag.py(승인된 병합과
@@ -212,7 +222,9 @@ def run_audit(root: Path) -> "list[Finding]":
 def _run_checks(root: Path) -> "list[Finding]":
     # 검사 모듈을 불러올 때 생긴 예외도 진입점에서 처리한다.
     from audit_bundle import check_bundle_identity, check_source_tags
-    from audit_content import check_size, check_temporality_mix, check_ascii_punctuation
+    from audit_content import (
+        check_size, check_temporality_mix, check_ascii_punctuation, check_ontology_documents,
+    )
     from audit_extensions import run_extensions
     from audit_frontmatter import check_front_matter, check_strategy_fields, check_tags
     from audit_index import check_index_files, check_index_sources
@@ -245,6 +257,7 @@ def _run_checks(root: Path) -> "list[Finding]":
     findings += check_status_registry(root)
     findings += check_status_schema(root)
     findings += check_strategy_fields(root)
+    findings += check_ontology_documents(root)
     findings += check_task_tree_attrs(root)
     findings += check_task_tree_completed_branch(root)
     findings += check_index_files(root)

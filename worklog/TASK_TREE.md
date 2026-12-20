@@ -28,7 +28,7 @@ description: 작업의 계층 구조와 다음 작업 포인터
   - [ ] 프로젝트 수준 상위 결정 기록
     - 설명: 프로젝트가 추구하는 목적과 원칙을 [epistemic-structure/direction/](../epistemic-structure/direction/AGENTS.md)에 지향 문서로 쓰고, 첫 출시 핵심 목표와 스펙, 향후 확장, 대상 고객과 사용자 등 그 지향을 위해 정한 큰 결정을 [epistemic-structure/strategy/](../epistemic-structure/strategy/AGENTS.md) 아래 `why-*.md` 전략 문서들로 분리 작성한다. 샘플 `project-overview.md`는 참고 후 삭제하거나 실제 내용으로 교체한다. 실제 문서를 더하거나 샘플을 지우면 부모 문서 [direction.md](../epistemic-structure/direction.md)의 샘플 언급도 고친다.
   - [ ] 도메인 온톨로지 정의
-    - 설명: 의미가 갈릴 수 있는 핵심 용어를 식별하고 [epistemic-structure/ontology/](../epistemic-structure/ontology/AGENTS.md)에 정의한다. 튜토리얼용 `sample-term.md`를 삭제하고 실제 용어 정의 파일로 교체한다. 실제 문서를 더하거나 샘플을 지우면 부모 문서 [ontology.md](../epistemic-structure/ontology.md)의 샘플 언급도 고친다.
+    - 설명: 이 워크스페이스에서 뜻이 정해지거나 다른 곳과 뜻이 달라 헷갈릴 수 있는 핵심 개념을 식별하고 [epistemic-structure/ontology/](../epistemic-structure/ontology/AGENTS.md)의 네 구성 요소 폴더(`entity/`, `relation/`, `abstract/`, `function/`)에 정의한다. 네 폴더에 걸친 튜토리얼 샘플(`sample-*.md` 다섯 편)은 서로 링크하는 한 벌이라 함께 삭제하고 실제 개념 문서로 교체한다. 실제 문서를 더하거나 샘플을 지우면 부모 문서 [ontology.md](../epistemic-structure/ontology.md)와 네 구성 요소의 부모 문서의 샘플 언급도 고친다.
   - [ ] 핵심 제약 목록 작성
     - 설명: [epistemic-structure/specification/core-constraints.md](../epistemic-structure/specification/core-constraints.md)의 "제약 목록" 절을 작성한다. 각 제약은 상세 문서와 링크로 연결한다. 작성 완료 후 "제약 목록" 절의 `[주의] 스캐폴드 상태` 주의문을 삭제한다.
   - [ ] 코딩 규약 확장

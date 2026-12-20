@@ -1,4 +1,4 @@
-"""문서 내용(분량, 시간성 혼합, 문장 부호) 검사.
+"""문서 내용(분량, 시간성 혼합, 문장 부호, 온톨로지 문서의 절) 검사.
 
 공용 인프라는 _audit_core, 오케스트레이션은 audit.py.
 """
@@ -88,4 +88,62 @@ def check_ascii_punctuation(root: Path) -> list[Finding]:
                     WARNING, "ascii-punct", rel,
                     f"비ASCII 문장 부호 '{ch}' (U+{ord(ch):04X}) - {hint}",
                 ))
+    return out
+
+
+def check_ontology_documents(root: Path) -> list[Finding]:
+    """온톨로지 개념 문서의 필수 절과 ontology/ 직속 개념 문서 검사 (항목 34, 모두 경고).
+
+    - 네 구성 요소 폴더 아래 문서(하위 문서 폴더 아래 포함)에서 그 구성 요소가 늘
+      두는 절(ONTOLOGY_SECTIONS)의 헤딩이 없으면 검출한다.
+    - ontology/ 직속에 네 구성 요소의 부모 문서가 아닌 문서가 있으면 검출한다.
+    - ontology/ 직속에 네 구성 요소 밖 폴더(도메인 폴더 등)가 있으면 폴더마다 한 번
+      검출한다. 그 아래 문서는 절 검사를 하지 않는다. 옮길 곳이 정해지지 않아서다.
+    디스크립터, CLAUDE.md, 색인, 규범 폴더는 보지 않는다. 경고로 두는 것은 상류를
+    받은 워크스페이스가 기존 온톨로지 문서를 새 형식으로 옮기기 전에도 머지를 막지
+    않으려는 것이다 (ref: epistemic-structure/ontology/AGENTS/epistemic-rules.md).
+    """
+    out: list[Finding] = []
+    base = root / ONTOLOGY_DIR
+    if not base.is_dir():
+        return out
+    for d in sorted(base.iterdir()):
+        if not d.is_dir() or d.name in ONTOLOGY_SECTIONS or d.name == NORMS_DIR_NAME:
+            continue
+        if is_link(d) or is_excluded(root, d):
+            continue
+        out.append(Finding(
+            WARNING, "ontology", d.relative_to(root).as_posix() + "/",
+            "네 구성 요소 폴더 밖 폴더. ontology/ 아래에는 entity, relation, abstract, "
+            "function 폴더만 두고, 개념 문서는 맞는 구성 요소 폴더로 옮긴다",
+        ))
+    prefix = tuple(ONTOLOGY_DIR.split("/"))
+    for p in iter_md_files(root):
+        parts = p.relative_to(root).parts
+        if parts[:len(prefix)] != prefix or len(parts) == len(prefix):
+            continue
+        if p.name in (DESCRIPTOR_NAME, *EXEMPT_FILENAMES) or is_index_file(p.name):
+            continue
+        if in_norms_dir(root, p.parent):
+            continue
+        rel = p.relative_to(root).as_posix()
+        if len(parts) == len(prefix) + 1:
+            if p.stem not in ONTOLOGY_SECTIONS:
+                out.append(Finding(
+                    WARNING, "ontology", rel,
+                    "ontology/ 직속에는 네 구성 요소(entity, relation, abstract, function)의 "
+                    "부모 문서만 둔다. 개념 문서는 맞는 구성 요소 폴더로 옮긴다",
+                ))
+            continue
+        required = ONTOLOGY_SECTIONS.get(parts[len(prefix)])
+        if required is None:
+            continue  # 네 구성 요소 밖 폴더는 위에서 폴더 단위로 낸다
+        heads = headings_of(p)
+        missing = [s for s in required if s not in heads]
+        if missing:
+            out.append(Finding(
+                WARNING, "ontology", rel,
+                f"{parts[len(prefix)]} 문서의 필수 절 누락 - {', '.join(missing)} "
+                f"(ref: {ONTOLOGY_DIR}/{parts[len(prefix)]}/AGENTS/epistemic-rules.md)",
+            ))
     return out

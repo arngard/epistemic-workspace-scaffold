@@ -424,7 +424,8 @@ def check_parent_documents(root: Path) -> list[Finding]:
     `epistemic-structure/` 아래 폴더 X/(규범 폴더 제외)가 디스크립터를 갖는데
     같은 층에 같은 이름의 부모 문서 X.md가 없으면 경고한다. 분류용 하위 폴더도
     부모 문서를 둔다 (ref: workspace-and-project-structure.md "하위 문서 폴더
-    규칙"). 순차 분류 최상위와 그 자손, 이름이 날짜인 폴더는 예외다. 디스크립터가
+    규칙"). 순차 분류 최상위와 그 자손, 이름이 날짜인 폴더, ontology/ 직속의 네
+    구성 요소 밖 폴더(check_ontology_documents가 옮기라고 낸다)는 예외다. 디스크립터가
     없는 폴더는 check_descriptors가 위반으로 내므로 여기서는 보지 않는다.
     """
     out: list[Finding] = []
@@ -441,6 +442,8 @@ def check_parent_documents(root: Path) -> list[Finding]:
             continue
         if DATE_FOLDER_RE.fullmatch(d.name):
             continue
+        if d.parent == root / ONTOLOGY_DIR and d.name not in ONTOLOGY_SECTIONS:
+            continue  # 온톨로지 검사(항목 34)가 구성 요소 밖 폴더로 내므로 부모 문서를 권하지 않는다
         if (d.parent / (d.name + ".md")).is_file():
             continue
         out.append(Finding(
