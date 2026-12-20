@@ -166,9 +166,9 @@ def check_index_sources(root: Path) -> list[Finding]:
     동명 문서가 있는 폴더 항목, 알 수 없는 키, 설명 길이 초과, reference/
     항목의 status 누락이나 어휘 밖 값, reference/ 직속의 미등록 항목,
     순차 분류로 선언된 폴더 INDEX.yaml의 "." 밖 항목, reference/ 밖 항목의
-    쓰이지 않는 status 키, 설명(description, "."의 structure)의 비ASCII 문장
+    쓰이지 않는 status 키, 설명(description, "."의 structure나 flat)의 비ASCII 문장
     부호를 경고한다. 생성 색인 쪽은 항목 20에서 빠지므로 문장 부호는 고칠 수
-    있는 원본 위치에서 알린다. "." 항목의 structure 키는 키 검사와 대상 부재
+    있는 원본 위치에서 알린다. "." 항목은 키 검사와 대상 부재
     검사에서 뺀다.
     INDEX.yaml 형식 오류는 check_index_files가 위반으로 내므로 여기서는
     그 파일(색인 폴더 판정이 실패하면 전부)을 건너뛴다.
@@ -202,8 +202,10 @@ def check_index_sources(root: Path) -> list[Finding]:
                 warn(name, f"{key}의 비ASCII 문장 부호 '{ch}' "
                            f"(U+{ord(ch):04X}) - {hint}")
 
-        if SELF_KEY in data:
-            punct(SELF_KEY, STRUCTURE_KEY, data[SELF_KEY].get(STRUCTURE_KEY))
+        own = data.get(SELF_KEY, {})
+        for key, value in own.items():
+            punct(SELF_KEY, key, value)
+        if STRUCTURE_KEY in own:
             for name in data:
                 if name != SELF_KEY:
                     warn(name, '순차 분류로 선언한 폴더의 "." 밖 항목. '
@@ -216,6 +218,8 @@ def check_index_sources(root: Path) -> list[Finding]:
         if not in_ref:
             out += _check_front_matter_descriptions(root, kids)
         for name, fields in data.items():
+            if name == SELF_KEY:
+                continue
             if name not in files and name not in folders:
                 if in_ref:
                     warn(name, "대상 자료가 없음. 자료가 사라졌는지 확인한다")

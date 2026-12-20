@@ -17,7 +17,8 @@
 INDEX.yaml:
 - 줄 전체 주석(#), 빈 줄, 큰따옴표 항목 이름 줄, 두 칸 들여 쓴 "키: 값" 줄만 쓴다.
 - 항목 이름은 폴더 직속 항목 이름이고 폴더는 끝에 /를 붙인다.
-- 예약 항목 "."는 폴더 자신이다. 키는 structure 하나만 두고 값이 비면 안 된다.
+- 예약 항목 "."는 폴더 자신이다. 키는 structure(순차 분류)와 flat(직속 수
+  임계 면제) 가운데 하나만 두고 값이 비면 안 된다.
 - 알 수 없는 키는 오류가 아니라 그대로 담는다. 경고는 감사가 한다.
 
 색인 렌더러:
@@ -55,9 +56,10 @@ from _audit_core import (
 
 # 항목 필드로 허용하는 키.
 INDEX_KEYS = ("description", "status")
-# 폴더 자신을 가리키는 예약 항목 이름과 그 항목의 유일한 키.
+# 폴더 자신을 가리키는 예약 항목 이름과 그 항목에 하나만 두는 키.
 SELF_KEY = "."
 STRUCTURE_KEY = "structure"
+FLAT_KEY = "flat"
 # reference 항목의 처리 상태 어휘.
 REFERENCE_STATUSES = ("처리 대기", "처리됨", "사용자 의견 필요", "보관용")
 # 색인 설명 길이 상한(공백 포함 글자 수).
@@ -232,9 +234,11 @@ def load_index_yaml(path: Path) -> "dict[str, dict[str, str]]":
             raise IndexFormatError(e.message, no, path) from None
     own = data.get(SELF_KEY)
     if own is not None:
-        if set(own) != {STRUCTURE_KEY} or not own[STRUCTURE_KEY].strip():
+        if (len(own) != 1 or set(own) - {STRUCTURE_KEY, FLAT_KEY}
+                or not next(iter(own.values())).strip()):
             raise IndexFormatError(
-                '"." 항목은 비지 않은 structure 키 하나만 둔다', self_line, path)
+                '"." 항목은 비지 않은 structure나 flat 키 하나만 둔다',
+                self_line, path)
     return data
 
 
@@ -344,10 +348,17 @@ def sequential_structure(d: Path) -> "Optional[str]":
 
     INDEX.yaml 형식 오류는 IndexFormatError로 올린다.
     """
-    own = load_index_yaml(d / INDEX_YAML_NAME).get(SELF_KEY)
-    if own is None:
-        return None
-    return nfc(own[STRUCTURE_KEY])
+    own = load_index_yaml(d / INDEX_YAML_NAME).get(SELF_KEY, {})
+    return nfc(own[STRUCTURE_KEY]) if STRUCTURE_KEY in own else None
+
+
+def flat_reason(d: Path) -> "Optional[str]":
+    """폴더 INDEX.yaml의 "." 항목 flat 값(직속 수 임계 면제 사유). 없으면 None.
+
+    INDEX.yaml 형식 오류는 IndexFormatError로 올린다.
+    """
+    own = load_index_yaml(d / INDEX_YAML_NAME).get(SELF_KEY, {})
+    return nfc(own[FLAT_KEY]) if FLAT_KEY in own else None
 
 
 def in_reference_subfolder(root: Path, d: Path) -> bool:

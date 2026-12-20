@@ -21,7 +21,7 @@ from _index_core import (  # noqa: E402
     SELF_KEY, STRUCTURE_KEY, Entry, IndexFormatError, entry_paths,
     front_matter_description, index_dirs, is_byproduct, list_entries,
     load_index_yaml, page_name, parse_scalar, render_all,
-    sequential_structure)
+    flat_reason, sequential_structure, sequential_tops)
 from audit_links import (  # noqa: E402
     check_link_text, check_link_whitespace, check_links)
 from audit_structure import check_filename_portability  # noqa: E402
@@ -184,6 +184,19 @@ class YamlTest(unittest.TestCase):
         self.write("INDEX.yaml", '".":\n  structure: "`YYYY/` 아래"\n')
         data = load_index_yaml(self.root / "INDEX.yaml")
         self.assertEqual(data["."]["structure"], "`YYYY/` 아래")
+
+    def test_self_entry_flat(self):
+        self.write("INDEX.yaml", '".":\n  flat: 나누지 않는 이유\n')
+        data = load_index_yaml(self.root / "INDEX.yaml")
+        self.assertEqual(data["."], {"flat": "나누지 않는 이유"})
+
+    def test_self_entry_flat_with_structure_rejected(self):
+        for body in ('".":\n  structure: a\n  flat: b\n',
+                     '".":\n  flat: ""\n', '".":\n  flat: a\n  description: b\n'):
+            self.write("INDEX.yaml", body)
+            with self.assertRaises(IndexFormatError) as cm:
+                load_index_yaml(self.root / "INDEX.yaml")
+            self.assertEqual(cm.exception.line, 1)
 
     def test_self_entry_without_structure(self):
         self.write("INDEX.yaml", '".":\n  description: x\n')
@@ -575,6 +588,13 @@ class RenderTest(unittest.TestCase):
         self.assertIsNone(sequential_structure(self.root / "s"))
         self.write("s/INDEX.yaml", '".":\n  structure: 날짜순\n')
         self.assertEqual(sequential_structure(self.root / "s"), "날짜순")
+
+    def test_flat_is_not_sequential(self):
+        self.write("s/INDEX.yaml", '".":\n  flat: 이유\n')
+        self.assertIsNone(sequential_structure(self.root / "s"))
+        self.assertEqual(flat_reason(self.root / "s"), "이유")
+        self.assertEqual(sequential_tops(self.root), [])
+        self.assertIsNone(flat_reason(self.root))
 
     def test_sequential_page_layout(self):
         self.write("s/INDEX.yaml", '".":\n  structure: 날짜순\n')
