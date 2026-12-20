@@ -65,6 +65,16 @@ CLAUDE_POINTER = "@AGENTS.md"
 # @[이름](경로) 줄은 다른 도구의 가져오기 형식이라 제외한다. 경로는 링크 검사가 본다.
 IMPORT_LINE_RE = re.compile(r"^@(?!\[)(\S+)$")
 
+# 온톨로지의 네 구성 요소 폴더와 그 개념 문서에 늘 두는 절 (ref:
+# epistemic-structure/ontology/<구성 요소>/AGENTS/epistemic-rules.md "절 구성").
+ONTOLOGY_DIR = "epistemic-structure/ontology"
+ONTOLOGY_SECTIONS = {
+    "entity": ("정의", "근거 자료"),
+    "relation": ("관계", "근거 자료"),
+    "abstract": ("공통 성질", "하위 분류", "묶는 이유", "근거 자료"),
+    "function": ("주체", "내용", "조건과 결과", "근거 자료"),
+}
+
 # 에피스테믹 골격이 출고하는 표준 폴더. 실체 0건 검출에서 상시 예외.
 SKELETON_DIRS = {
     ".", "AGENTS", "AGENTS/epistemic-rules/tools", "epistemic-structure",
@@ -72,7 +82,7 @@ SKELETON_DIRS = {
     "epistemic-structure/direction", "epistemic-structure/strategy",
     "epistemic-structure/specification",
     WORKLOG_DIR, REFERENCE_DIR, IMPLEMENTATION_DIR,
-}
+} | {f"{ONTOLOGY_DIR}/{c}" for c in ONTOLOGY_SECTIONS}
 
 # --- 임계값 ---
 # 상류가 보수적 초기값으로 두고 운영하며 조정한다. 상속한 저장소는 이 상수를

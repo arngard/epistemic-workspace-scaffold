@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-19
+date modified: 2026-12-20
 tags: [epistemic-structure, epistemic-rules]
 ---
 
@@ -8,7 +8,7 @@ tags: [epistemic-structure, epistemic-rules]
 
 `epistemic-structure/`는 다섯 범주로 나뉜다. 각 범주의 정의는 그 범주 묶음 요지의 "정의"가 SSOT(single source of truth; 단일 진실 공급원)다.
 
-- [온톨로지 규범](../ontology/AGENTS/epistemic-rules.md) "정의": "우리 도메인에 무엇이 존재하는가"
+- [온톨로지 규범](../ontology/AGENTS/epistemic-rules.md) "정의": "우리가 쓰는 개념은 무엇이고 어디까지인가"
 - [지식 규범](../knowledge/AGENTS/epistemic-rules.md) "정의": "세상이 어떠한가"
 - [지향 규범](../direction/AGENTS/epistemic-rules.md) "정의": "무엇을 추구하는가"
 - [전략 규범](../strategy/AGENTS/epistemic-rules.md) "정의": "왜 이렇게 하기로 했는가"
@@ -20,7 +20,7 @@ tags: [epistemic-structure, epistemic-rules]
 
 범주는 내용으로 정한다. 결정 주체(사용자, AI의 결정이나 권고)와 확정 여부는 범주를 가르지 않는다.
 
-- 같은 단어를 두 사람이 다른 뜻으로 쓸 수 있는가 -> `ontology/`
+- 이 워크스페이스에서 뜻이 정해지거나 다른 곳과 뜻이 달라 헷갈릴 수 있는 개념이 무엇이고 어디까지인지(개체, 관계, 상위 유형, 기능이나 현상)를 밝히는가 -> `ontology/`. 온톨로지는 다른 범주와 배타적으로 나뉘지 않는다. 한 개념을 direction, strategy, specification, 구현에서 다루어도 그 개념이 무엇이고 어디까지인지는 온톨로지에 둔다. 일상어나 업계에서 통하는 뜻 그대로 쓰는 말은 정의하지 않는다
 - 이 내용은 우리의 결정이나 희망이 아니라 조사, 관찰, 시험으로 확인한 사실인가 -> `knowledge/`
 - 진단과 방안 없이 우리가 추구하는 목적이나 원칙만 밝히는가 -> `direction/`
 - 상황을 진단하고 대안을 견주어 정한 것인가, 또는 이 내용을 바꾸면 "왜 그렇게 했나"에 대한 설명만 달라지는가 -> `strategy/`. 겉모습이 원칙이나 목표(첫 출시 범위, 대상 고객, 설계 원칙 등)여도 진단에서 나왔으면 전략이다. 목표를 정한 것만으로는 전략이 서지 않는다. 한 문서에 지향과 전략이 섞이면 나눈다. 단, 한 명세 안에서 닫히는 미시적 설계 결정은 진단을 거쳤어도 아래 `specification/`에 둔다
@@ -30,7 +30,7 @@ tags: [epistemic-structure, epistemic-rules]
 
 한 주제가 여러 폴더에 걸칠 수 있다. 이때 중복을 피하려면:
 
-- 개념 정의(용어 구분, 엔티티 관계)는 `ontology/`에만 둔다.
+- 개념의 정의(개체, 관계, 상위 유형, 기능이나 현상)는 `ontology/`에만 둔다. 다른 범주는 그 표제어를 쓰고 첫 등장에서 용어 링크로 가리키며 다시 정의하지 않는다.
 - 확인한 사실(조사, 관찰, 시험, 벤치마크, 환경 조건)은 `knowledge/`에만 둔다.
 - 지향(목적, 원칙)은 `direction/`에만 둔다.
 - 결정의 근거(이유, 배경)는 `strategy/`에 둔다. 한 명세 안에서 닫히는 미시적 설계 결정의 근거와 기각한 대안만 그 명세에 함께 둔다.

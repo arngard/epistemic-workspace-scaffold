@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-19
+date modified: 2026-12-20
 tags: [소개]
 description: 스캐폴드의 취지, 구조, 사용법 소개
 ---
@@ -11,7 +11,7 @@ description: 스캐폴드의 취지, 구조, 사용법 소개
 
 문서를 인식론적 범주로 나누는 워크스페이스 골격. 인간과 AI가 함께 일할 때 상위 의도와 근거가 유실되지 않게 한다. 설계 문서를 다섯 범주로 분류한다.
 
-- Ontology: 우리 도메인에 무엇이 존재하는가
+- Ontology: 우리가 쓰는 개념은 무엇이고 어디까지인가
 - Knowledge: 세상이 어떠한가
 - Direction: 무엇을 추구하는가
 - Strategy: 왜 이렇게 하기로 했는가
@@ -27,7 +27,7 @@ description: 스캐폴드의 취지, 구조, 사용법 소개
 ├── worklog              <- 작업 상태
 ├── reference            <- 사용자가 dump한 raw 자료의 immutable 보관 영역
 ├── epistemic-structure  <- 코드로 표현할 수 없는 지식
-│   ├── ontology         <- 도메인 개념
+│   ├── ontology         <- 개념의 정의
 │   ├── knowledge        <- 확인한 사실
 │   ├── direction        <- 목적과 원칙
 │   ├── strategy         <- 진단과 방안, 그 근거
