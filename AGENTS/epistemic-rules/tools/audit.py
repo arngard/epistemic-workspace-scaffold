@@ -110,6 +110,7 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
  31. epistemic-structure/ 아래에서 디스크립터는 있는데 같은 층에 같은 이름의
      부모 문서(X.md)가 없는 폴더 - 경고
      (규범 폴더, 순차 분류 최상위와 그 자손, 이름이 날짜인 폴더 제외.
+     ontology/ 직속의 네 구성 요소 밖 폴더는 항목 34 소관이라 제외.
      디스크립터 없는 폴더는 항목 7 소관)
  32. 레포 루트 .claude/skills/<이름>/SKILL.md마다 Codex 사본
      .agents/skills/<이름>/SKILL.md의 부재와 내용 차이 - 위반
@@ -132,8 +133,9 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
       abstract, function 아래 문서(하위 문서 폴더 아래 포함)에서 늘 두는 절의
       헤딩 누락: 개체의 정의, 관계의 관계, 추상의 공통 성질, 하위 분류, 묶는 이유,
       작용의 주체, 내용, 조건과 결과, 모든 문서의 근거 자료. ontology/ 직속에서
-      네 구성 요소의 부모 문서가 아닌 문서. 디스크립터, CLAUDE.md, 색인, 규범
-      폴더 제외. 네 폴더 밖 하위 폴더의 문서는 보지 않음.
+      네 구성 요소의 부모 문서가 아닌 문서. ontology/ 직속에서 네 구성 요소 밖
+      폴더(폴더마다 한 번, 그 아래 문서의 절은 보지 않음. 항목 31은 이 폴더에 부모
+      문서를 권하지 않음). 디스크립터, CLAUDE.md, 색인, 규범 폴더 제외.
       ref: epistemic-structure/ontology/AGENTS/epistemic-rules.md)
 
 등재한 진척 기록 폴더: reference/AGENTS.md에 인라인 코드로 적은

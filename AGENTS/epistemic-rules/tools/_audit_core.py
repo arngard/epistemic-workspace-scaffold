@@ -112,7 +112,8 @@ LINK_TEXT_RE = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
 # 관례는 URL 앵커(#) 대신 링크 뒤 인용 섹션명이나, 앵커 표기도 관대히 받는다.
 SECTION_REF_RE = re.compile(r'\]\(([^)\s]+\.md(?:#[^)\s]*)?)\)\s*"([^"\n]+)"')
 # 헤딩 추출과 번호 접두(N. ) 정규화 - 참조는 접두를 생략하는 관례라 대조 전 제거.
-HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$", re.MULTILINE)
+# 닫는 해시(## 제목 ##)는 제목에서 뗀다. 앞에 공백이 없는 #(C#)는 제목의 일부다.
+HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)(?:\s+#+)?\s*$", re.MULTILINE)
 ENUM_PREFIX_RE = re.compile(r"^\d+\.\s+")
 # URL 스킴은 2글자 이상으로 판별 - 윈도우 드라이브 문자(C: 등) 오인 방지
 SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]+:")
@@ -812,8 +813,8 @@ def normalize_heading(text: str) -> str:
 
 
 def headings_of(path: Path) -> "set[str]":
-    """대상 파일의 헤딩 집합(정규화). 코드 펜스 안 예시 헤딩은 제외."""
-    body = re.sub(r"```.*?```", "", body_of(path), flags=re.DOTALL)
+    """대상 파일의 헤딩 집합(정규화). 코드 펜스(``` 와 ~~~)와 HTML 주석 안의 헤딩은 제외."""
+    body = re.sub(r"```.*?```|~~~.*?~~~|<!--.*?-->", "", body_of(path), flags=re.DOTALL)
     return {normalize_heading(h) for h in HEADING_RE.findall(body)}
 
 

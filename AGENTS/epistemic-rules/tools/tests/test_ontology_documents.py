@@ -1,4 +1,4 @@
-"""온톨로지 문서의 형식 검사(항목 34)와 네 구성 요소 골격 폴더 시험."""
+"""온톨로지 문서의 형식 검사(항목 34), 네 구성 요소 골격 폴더, 헤딩 추출(headings_of) 시험."""
 
 import os
 import sys
@@ -8,7 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from _audit_core import WARNING  # noqa: E402
+from _audit_core import WARNING, headings_of  # noqa: E402
+from audit_links import check_section_refs  # noqa: E402
 from audit_content import check_ontology_documents  # noqa: E402
 from audit_structure import (  # noqa: E402
     check_empty_folders, check_name_collision, check_parent_documents,
@@ -84,17 +85,59 @@ class OntologyDocumentsTest(unittest.TestCase):
         self.write(O + "/term.md", FM + "## 정의\n## 근거 자료\n")
         self.write(O + "/domain.md", FM)
         self.write(O + "/domain/AGENTS.md", FM)
-        self.assertEqual({p for p, _ in self.found()}, {O + "/term.md", O + "/domain.md"})
+        self.assertEqual({p for p, _ in self.found()}, {O + "/term.md", O + "/domain.md", O + "/domain/"})
 
     def test_norms_descriptor_and_index_skipped(self):
         self.write(O + "/entity/AGENTS/epistemic-rules/detail.md", FM)
         self.write(O + "/entity/INDEX.md", "<!-- 생성 -->\n")
         self.assertEqual(check_ontology_documents(self.root), [])
 
-    def test_other_folder_documents_not_checked(self):
+    def test_other_folder_warns_once_without_section_check(self):
+        # 네 구성 요소 밖 폴더는 폴더마다 한 번 내고, 그 아래 문서의 절은 보지 않는다.
         self.write(O + "/domain/AGENTS.md", FM)
         self.write(O + "/domain/x.md", FM)
-        self.assertEqual(check_ontology_documents(self.root), [])
+        self.write(O + "/domain/sub/y.md", FM)
+        found = check_ontology_documents(self.root)
+        self.assertEqual([f.path for f in found], [O + "/domain/"])
+        self.assertEqual(found[0].severity, WARNING)
+
+    def test_other_folder_gets_no_parent_doc_advice(self):
+        # 부모 문서를 권하면 옮기라는 항목 34 안내와 어긋난다.
+        self.write(O + "/domain/AGENTS.md", FM)
+        self.write(O + "/domain/x.md", FM)
+        self.write(O + "/entity/a/AGENTS.md", FM)
+        self.write(O + "/entity/a/b.md", FM)
+        paths = [f.path for f in check_parent_documents(self.root)]
+        self.assertEqual(paths, [O + "/entity/a"])
+
+
+class HeadingsTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name).resolve()
+
+    def heads(self, body):
+        p = self.root / "d.md"
+        p.write_text(FM + body, encoding="utf-8")
+        return headings_of(p)
+
+    def test_closing_hashes_removed(self):
+        self.assertEqual(self.heads("## 정의 ##\n### 근거 자료 #\n"), {"정의", "근거 자료"})
+
+    def test_hash_without_space_kept(self):
+        self.assertEqual(self.heads("## C#\n## 정의#\n"), {"C#", "정의#"})
+
+    def test_tilde_fence_and_html_comment_excluded(self):
+        body = "~~~\n## 펜스\n~~~\n<!--\n## 주석\n-->\n```\n## 백틱\n```\n## 본문\n"
+        self.assertEqual(self.heads(body), {"본문"})
+
+    def test_section_ref_matches_heading_with_closing_hashes(self):
+        (self.root / "t.md").write_text(FM + "## 정의 ##\n", encoding="utf-8")
+        (self.root / "s.md").write_text(FM + '[t.md](t.md) "정의"\n[t.md](t.md) "없음"\n', encoding="utf-8")
+        msgs = [f.message for f in check_section_refs(self.root)]
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("없음", msgs[0])
 
 
 if __name__ == "__main__":
