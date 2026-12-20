@@ -2,6 +2,7 @@
 date created: 2026-12-20
 date modified: 2026-12-20
 tags: [ontology, epistemic-rules]
+description: 추상 문서의 절 구성(공통 성질, 하위 분류, 묶는 이유, 근거 자료)과 작성 규칙
 ---
 
 # 추상 규범

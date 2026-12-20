@@ -2,6 +2,7 @@
 date created: 2026-12-20
 date modified: 2026-12-20
 tags: [ontology, epistemic-rules]
+description: 작용 문서의 절 구성(주체, 내용, 조건과 결과, 근거 자료)과 작성 규칙
 ---
 
 # 작용 규범

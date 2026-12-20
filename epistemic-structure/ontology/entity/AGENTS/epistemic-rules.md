@@ -2,6 +2,7 @@
 date created: 2026-12-20
 date modified: 2026-12-20
 tags: [ontology, epistemic-rules]
+description: 개체 문서의 절 구성(정의, 속성, 구별, 근거 자료)과 작성 규칙
 ---
 
 # 개체 규범

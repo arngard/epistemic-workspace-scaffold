@@ -2,6 +2,7 @@
 date created: 2026-12-20
 date modified: 2026-12-20
 tags: [ontology, epistemic-rules]
+description: 관계 문서의 절 구성(관계, 조건, 이유, 근거 자료)과 작성 규칙
 ---
 
 # 관계 규범
