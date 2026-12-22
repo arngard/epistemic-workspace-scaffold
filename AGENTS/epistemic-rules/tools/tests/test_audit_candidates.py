@@ -76,7 +76,7 @@ class CandidatesTest(unittest.TestCase):
 
     def test_history_in_current_documents_only(self):
         body = HEAD + ("# 제목\n\n이름으로 가리킨다(`@이름` 결정, 2026-02-03).\n"
-                       "이 값은 외부 자료에서 읽었다 (ref: [자료](https://example.com), 2026-02-03 확인).\n"
+                       "이 값은 외부 자료에서 읽었다 (ref: [자료](https://example.com), 2026-02-03 확인, @이름 2026-02-03 확인).\n"
                        "[2026-02-03 조사 결정.md](2026-02-03%20조사%20결정.md)를 따른다.\n"
                        "```\n2026-02-03 결정\n```\n처음에는 번호를 붙였다.\n9778a7a 흡수로 늘었다.\n\n"
                        "## 근거 자료\n\n- 2026-02-03 결정 기록\n")
@@ -200,6 +200,41 @@ class CandidatesTest(unittest.TestCase):
             self.write(rel, "# 규범\n")
         self.commit()
         self.assertEqual(self.found("범위에서 바뀐 규범"), ["reference/AGENTS.md"])
+
+    def test_audited_branch_tip_is_base_of_clean_merge(self):
+        self.write("reference/자료/원본.txt", "가\n")
+        self.commit()
+        self.git("checkout", "-q", "-b", "audit")
+        self.git("checkout", "-q", "-b", "other", "main")
+        self.write(ES + "strategy/other.md", HEAD + "미결이다.\n")
+        self.write("AGENTS/other.md", "# 규범\n")
+        self.write("reference/자료/원본.txt", "나\n")
+        self.commit()
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge other", "other")
+        self.git("checkout", "-q", "audit")
+        self.write(ES + "strategy/audited.md", HEAD + "미결이다.\n")
+        self.commit("감사\n\nSemantic-Audit: clean")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge audit\n\nSemantic-Audit: clean", "audit")
+        self.assert_lines("미결이라는", ES + "strategy/other.md:6")
+        self.assertEqual(self.found("범위에서 바뀐 문서"), [ES + "strategy/other.md"])
+        self.assertEqual(self.found("범위에서 바뀐 규범"), ["AGENTS/other.md"])
+        self.assertEqual(self.found("reference 원본"), ["reference/자료/원본.txt"])
+        self.assertIn("Merge other", " ".join(self.found("머지 목록")))
+
+    def test_untracked_document_in_scope(self):
+        self.commit("감사\n\nSemantic-Audit: clean")
+        self.write(".gitignore", "ignored.md\n")
+        self.write(ES + "strategy/new.md", HEAD + "미결이다.\n")
+        self.write(ES + "strategy/ignored.md", HEAD + "미결이다.\n")
+        self.assert_lines("미결이라는", ES + "strategy/new.md:6")
+        self.assertEqual(self.found("범위에서 바뀐 문서"), [ES + "strategy/new.md"])
+
+    def test_step_number_defined_in_own_list(self):
+        self.write(ES + "strategy/s.md", HEAD + "1. 가\n2. 2단계는 여기 있다.\n\n2단계와 7단계를 한다.\n12단계로 간다.\n")
+        self.commit()
+        self.assert_lines("다른 문서에 옮겨", ES + "strategy/s.md:9", ES + "strategy/s.md:10")
 
     def test_bundle_manifest_changed_outside_upstream(self):
         self.commit()

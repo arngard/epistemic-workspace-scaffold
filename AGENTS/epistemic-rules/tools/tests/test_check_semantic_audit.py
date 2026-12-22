@@ -3,16 +3,18 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from check_semantic_audit import (  # noqa: E402
-    OVERRIDE_REL, RULE_REL, STATUS_REL, UNDECIDABLE, main, parse_condition,
-    parse_last_run,
+    OVERRIDE_REL, RULE_REL, STATUS_REL, UNDECIDABLE, UNMET, MET, audited_base, main,
+    parse_condition, parse_last_run,
 )
 
 HEAD = "| 이름 | 주기/트리거 |\n|---|---|\n"
@@ -220,6 +222,83 @@ class UndecidableMessageTest(ConditionSourceBase):
         self.assertEqual(code, UNDECIDABLE)
         self.assertIn("condition file could not be parsed", err)
         self.assertNotIn("STATUS could not be parsed", err)
+
+
+class AuditedBaseTest(ConditionSourceBase):
+    """클린 커밋이 실제로 감사한 커밋을 기준으로 삼는다."""
+
+    TRAILER = "Semantic-Audit: clean"
+
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        self.write(STATUS_REL, status_2col("2001-01-01 00:00:00"))
+        self.write(RULE_REL, rule_text(47))
+        self.git("add", "-A")
+        self.commit("시작")
+        self.git("branch", "audit")
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True).stdout.decode("utf-8").strip()
+
+    def commit(self, subject, clean=False):
+        self.git("commit", "-q", "--allow-empty", "-m", subject + ("\n\n" + self.TRAILER if clean else ""))
+        return self.git("rev-parse", "HEAD")
+
+    def merge(self, branch, clean=False):
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge" + ("\n\n" + self.TRAILER if clean else ""), branch)
+        return self.git("rev-parse", "HEAD")
+
+    def verdict(self):
+        with mock.patch.object(sys, "argv", ["x", str(self.root)]), contextlib.redirect_stdout(io.StringIO()):
+            return main()
+
+    def audit(self):
+        self.git("checkout", "-q", "audit")
+        return self.commit("감사", clean=True)
+
+    def test_merge_uses_audited_tip(self):
+        tip = self.audit()
+        clean = self.merge("audit", clean=True)
+        self.assertEqual(audited_base(self.root, self.TRAILER), (clean, tip))
+        self.assertEqual(self.verdict(), UNMET)
+
+    def test_work_merged_before_audit_branch_is_new(self):
+        self.git("checkout", "-q", "-b", "other")
+        self.commit("다른 작업")
+        self.merge("other")
+        self.audit()
+        self.merge("audit", clean=True)
+        self.assertEqual(self.verdict(), MET)
+
+    def test_commit_after_record_is_new(self):
+        tip = self.audit()
+        self.commit("기록 뒤의 정정")
+        clean = self.merge("audit", clean=True)
+        self.assertEqual(audited_base(self.root, self.TRAILER), (clean, tip))
+        self.assertEqual(self.verdict(), MET)
+
+    def test_merge_without_record_on_branch(self):
+        self.git("checkout", "-q", "audit")
+        self.commit("작업")
+        clean = self.merge("audit", clean=True)
+        self.assertEqual(audited_base(self.root, self.TRAILER), (clean, clean))
+
+    def test_upstream_record_not_taken(self):
+        self.git("update-ref", "refs/remotes/upstream/main", self.audit())
+        clean = self.merge("audit", clean=True)
+        self.assertEqual(audited_base(self.root, self.TRAILER), (clean, clean))
+
+    def test_plain_or_squash_commit(self):
+        clean = self.commit("감사", clean=True)
+        self.assertEqual(audited_base(self.root, self.TRAILER), (clean, clean))
+        self.assertEqual(self.verdict(), UNMET)
+
+    def test_no_clean_commit(self):
+        self.assertEqual(audited_base(self.root, self.TRAILER), ("", ""))
 
 
 if __name__ == "__main__":
