@@ -4,7 +4,7 @@
 stop: 응답이 끝날 때, 현재 브랜치가 main이 아니고 커밋하지 않은 변경이나 원격에 없는 커밋이
 있으면 모델 문맥에 한 줄을 넣는다(hookSpecificOutput.additionalContext). 응답을 막지 않는다.
 맡는 규칙: 의미가 나뉘는 작업이 끝날 때마다 작업 브랜치에 커밋하고 푸시한다
-(AGENTS/epistemic-rules/unit-task-workflow.md).
+(AGENTS/epistemic-rules/workflow.md "단위 작업").
 
 - 마지막으로 알린 상태(브랜치, HEAD, 바뀐 파일 목록, 원격에 없는 커밋 수)의 지문을 그 워크트리의
   git 폴더 NOTICE_NAME에 두고, 같은 상태로는 다시 알리지 않는다. 지문을 쓰지 못하면 되풀이를

@@ -19,7 +19,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
 
 훅이 이유와 다음에 칠 명령을 낸다. 그 안내를 따르고 `--no-verify`로 넘기지 않는다. 안내만으로 정해지지 않는 것은 다음과 같다.
 
-- main 커밋이 막히면 `unit_task.py start`로 워크트리를 만들고 변경을 옮긴다. 옮길 파일의 변경을 모두 스테이지한 뒤 주 워크트리의 루트에서 차례로 실행한다. 임시 파일은 레포 밖의 절대 경로로 적고, 마지막 명령은 앞의 둘이 성공한 뒤에만 친다. 주 워크트리에서 그 변경을 지우는 명령이다.
+- main 커밋이 막히면 `unit_task.py start`로 워크트리를 만들고 변경을 옮긴다. 옮길 파일의 변경을 모두 스테이지한 뒤 주 워크트리의 루트에서 차례로 실행한다. 임시 파일은 레포(레포지토리) 밖의 절대 경로로 적고, 마지막 명령은 앞의 둘이 성공한 뒤에만 친다. 주 워크트리에서 그 변경을 지우는 명령이다.
 
   ```
   git diff --cached --binary --output=<임시 파일>
@@ -33,7 +33,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
 
 ## 연결
 
-클론마다 `core.hooksPath`를 도구 폴더의 `hooks`로 맞춘다. 설치 명세의 `hooks-path` 항목이 값을 정하고 [workspace-setup 스킬](../../.claude/skills/workspace-setup/SKILL.md)이 적용한다. 이 묶음을 서브모듈로 포함한 레포(레포지토리)에서는 서브모듈 안의 `hooks` 폴더가 된다.
+클론마다 `core.hooksPath`를 도구 폴더의 `hooks`로 맞춘다. 설치 명세의 `hooks-path` 항목이 값을 정하고 [workspace-setup 스킬](../../.claude/skills/workspace-setup/SKILL.md)이 적용한다. 이 묶음을 서브모듈로 포함한 레포에서는 서브모듈 안의 `hooks` 폴더가 된다.
 
 - 자기 훅 폴더가 있는 레포는 그 폴더의 같은 이름 훅마다 [hooks/](tools/hooks/)의 훅을 인자와 표준 입력을 그대로 넘겨 부르고, 0이 아닌 종료 코드를 그대로 낸다. 대상은 `pre-commit`, `pre-merge-commit`, `prepare-commit-msg`, `commit-msg`, `pre-push`, `post-merge`다.
 - 훅은 레포의 코드를 자동으로 실행한다. 머지로 새로 들어온 훅, 감사 확장, main 머지 검사도 그 머지에서 돈다. 신뢰하지 않는 레포에서는 연결하지 않는다.
@@ -70,7 +70,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
 git config --local epistemic.denylist <목록 파일의 경로>
 ```
 
-전역 git 설정의 값은 읽지 않는다. 가리킨 파일이 없으면 푸시를 막는다. 푸시할 커밋이 더한 줄과 파일 경로, 커밋 메시지, 브랜치와 태그 이름을 본다. 글자가 같은 것만 잡으므로, 돌려 쓴 말이나 목록에 없는 사정은 쓰는 쪽이 가린다. 이미 공개된 것은 되돌리지 못한다.
+전역 git 설정의 값은 읽지 않는다. 가리킨 파일이 없으면 푸시를 막는다. 푸시할 커밋이 더한 줄과 파일 경로, 커밋 메시지, 주석 태그의 메시지, 브랜치와 태그 이름을 본다. 글자가 같은 것만 잡으므로, 돌려 쓴 말이나 목록에 없는 사정은 쓰는 쪽이 가린다. 이미 공개된 것은 되돌리지 못한다.
 
 ## 훅이 막지 못하는 경우
 
