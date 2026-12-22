@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unicodedata
@@ -264,6 +265,19 @@ class ShippedToolsTest(BundleCase):
         self.write(".claude/settings.json", "{}\n")
         self.write(".agents/skills/a/SKILL.md", "사본 차이는 항목 32가 본다\n")
         self.assertEqual(self.identity(), [])
+
+    def test_ignored_and_dot_folder_files_not_listed(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(".gitignore", "*.local.md\n")
+        self.write(".claude/agents/b.local.md", "y\n")
+        self.write(".claude/skills/a/.cache/x.md", "y\n")
+        self.write(".claude/skills/a/asset.md", "y\n")
+        _audit_core._nested_repo_cache.clear()
+        _audit_core._ignored_cache.clear()
+        self.addCleanup(_audit_core._ignored_cache.clear)
+        listed = [line.split("  ", 1)[1] for line in render_manifest(self.root).splitlines()]
+        self.assertEqual([p for p in listed if p.startswith(".claude/")],
+                         [self.AGENT, self.SKILL, ".claude/skills/a/asset.md"])
 
     def test_changed_or_missing_shipped_file(self):
         self.append(self.SKILL, "고유 단계\n")

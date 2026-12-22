@@ -17,7 +17,8 @@ import re
 from pathlib import Path
 
 from _audit_core import (
-    in_material_content, is_bundle_path, is_excluded, nfc)
+    in_material_content, is_bundle_path, is_excluded, is_git_ignored, is_link,
+    nfc)
 from _index_core import is_byproduct
 
 MANIFEST_REL = "AGENTS/epistemic-rules/tools/bundle-manifest.sha256"
@@ -75,9 +76,21 @@ def bundle_files(root: Path) -> "list[Path]":
 
 
 def tool_files(root: Path) -> "list[Path]":
-    """TOOL_DIRS 아래의 파일 목록. 자손의 레포에서는 자손 고유의 것도 든다."""
-    return [p for rel in TOOL_DIRS for p in (root / rel).rglob("*")
-            if p.is_file() and not _skipped_name(p.name)]
+    """TOOL_DIRS 아래의 파일 목록. 자손의 레포에서는 자손 고유의 것도 든다.
+
+    그 아래의 점으로 시작하는 이름과 git이 무시하는 경로, 링크는 뺀다.
+    """
+    found = []
+    for rel in TOOL_DIRS:
+        for dirpath, dirnames, filenames in os.walk(root / rel):
+            d = Path(dirpath)
+            # is_excluded는 점 폴더인 TOOL_DIRS 자신을 빼므로 쓰지 않는다.
+            dirnames[:], files = (
+                [n for n in names if not _skipped_name(n) and not is_link(d / n)
+                 and not is_git_ignored(root, d / n)]
+                for names in (dirnames, filenames))
+            found += [d / n for n in files]
+    return found
 
 
 def file_digest(path: Path) -> str:
