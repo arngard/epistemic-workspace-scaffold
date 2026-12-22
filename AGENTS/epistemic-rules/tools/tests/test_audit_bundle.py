@@ -248,6 +248,33 @@ class IdentityTest(BundleCase):
         self.assertIn("source-tag", cats)
 
 
+class ShippedToolsTest(BundleCase):
+    SKILL = ".claude/skills/a/SKILL.md"
+    AGENT = ".claude/agents/b.md"
+
+    def setUp(self):
+        super().setUp()
+        self.write(self.SKILL, "x\n")
+        self.write(self.AGENT, "x\n")
+        write_bundle_manifest(self.root, self.tools)
+
+    def test_own_skill_and_agent_allowed(self):
+        self.write(".claude/skills/mine/SKILL.md", "y\n")
+        self.write(".claude/agents/mine.md", "y\n")
+        self.write(".claude/settings.json", "{}\n")
+        self.write(".agents/skills/a/SKILL.md", "사본 차이는 항목 32가 본다\n")
+        self.assertEqual(self.identity(), [])
+
+    def test_changed_or_missing_shipped_file(self):
+        self.append(self.SKILL, "고유 단계\n")
+        (self.root / self.AGENT).unlink()
+        self.assertEqual(self.paths(VIOLATION), [self.AGENT, self.SKILL])
+
+    def test_crlf_checkout_clean(self):
+        self.write_bytes(self.SKILL, b"x\r\n")
+        self.assertEqual(self.identity(), [])
+
+
 class SourceTagTest(BundleCase):
     def test_clean(self):
         self.assertEqual(check_source_tags(self.root), [])

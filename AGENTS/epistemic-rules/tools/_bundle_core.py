@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """상류 묶음 파일 목록과 출고 목록 - 감사와 생성기가 함께 쓰는 공용 모듈.
 
-상류 묶음은 경로 모양으로 가린다(_audit_core.is_bundle_path). 출고 목록
-(MANIFEST_REL)은 묶음의 모든 파일(목록 자신 제외)을 한 줄에 하나씩
+상류 묶음은 경로 모양으로 가린다(_audit_core.is_bundle_path). 스킬과 서브에이전트
+정의(TOOL_DIRS)는 경로로 상류 것과 자손 것을 가릴 수 없어, 출고 목록에 적힌 것만
+상류 것으로 본다. 출고 목록(MANIFEST_REL)은 묶음(목록 자신 제외)과 상류 레포의
+TOOL_DIRS 아래 모든 파일을 한 줄에 하나씩
 "<SHA-256 16진 소문자 64자><공백 둘><루트 상대 NFC POSIX 경로>"로 적고,
 경로를 코드 포인트 순으로 늘어놓는다. sha256sum -c와 같은 형식이다.
 해시는 파일 바이트에서 CRLF를 LF로 바꾼 뒤 잰다. 줄바꿈 변환이 있는
@@ -20,6 +22,8 @@ from _index_core import is_byproduct
 
 MANIFEST_REL = "AGENTS/epistemic-rules/tools/bundle-manifest.sha256"
 TOOLS_REL = "AGENTS/epistemic-rules/tools"
+# 스킬 사본(.agents/skills)은 감사 항목 32가 .claude/skills와 대조하므로 넣지 않는다.
+TOOL_DIRS = (".claude/skills", ".claude/agents")
 
 _LINE_RE = re.compile(r"^([0-9a-f]{64})  (\S.*)$")
 
@@ -70,6 +74,12 @@ def bundle_files(root: Path) -> "list[Path]":
     return [p for _, p in found]
 
 
+def tool_files(root: Path) -> "list[Path]":
+    """TOOL_DIRS 아래의 파일 목록. 자손의 레포에서는 자손 고유의 것도 든다."""
+    return [p for rel in TOOL_DIRS for p in (root / rel).rglob("*")
+            if p.is_file() and not _skipped_name(p.name)]
+
+
 def file_digest(path: Path) -> str:
     """CRLF를 LF로 바꾼 파일 바이트의 SHA-256 16진 소문자."""
     data = path.read_bytes().replace(b"\r\n", b"\n")
@@ -77,11 +87,11 @@ def file_digest(path: Path) -> str:
 
 
 def render_manifest(root: Path) -> str:
-    """bundle_files의 출고 목록 텍스트. 파일이 없으면 빈 문자열이다."""
+    """bundle_files와 tool_files의 출고 목록 텍스트. 파일이 없으면 빈 문자열이다."""
+    files = {nfc(p.relative_to(root).as_posix()): p for p in bundle_files(root) + tool_files(root)}
     lines = []
-    for path in bundle_files(root):
-        rel = nfc(path.relative_to(root).as_posix())
-        lines.append("%s  %s\n" % (file_digest(path), rel))
+    for rel in sorted(files):
+        lines.append("%s  %s\n" % (file_digest(files[rel]), rel))
     return "".join(lines)
 
 

@@ -7,7 +7,7 @@ from _audit_core import (
     nfc)
 from _bundle_core import (
     MANIFEST_REL, ManifestFormatError, bundle_files, file_digest, own_root,
-    read_manifest)
+    read_manifest, tool_files)
 from _tags_core import TagFormatError, front_matter_tags, in_tag_scope
 
 _REMEDY = (
@@ -64,7 +64,9 @@ def check_bundle_identity(
     도구 폴더와 같을 때만 검사한다. 같은데 목록이 없으면 위반이다. 목록
     줄 형식 오류는 위반 1건으로 알리고 비교를 건너뛴다. 그 밖에는 내용이
     다른 파일, 목록에 있는데 없는 파일, 목록에 없는 묶음 파일을 파일마다
-    위반으로 낸다.
+    위반으로 낸다. 목록에 없는 스킬과 서브에이전트 정의는 자손의 것이라 보지 않는다.
+    shortcut: 상류 레포가 새 스킬을 목록에 넣지 않은 것도 잡지 못한다. 그런 일이 나면
+    상류 레포를 가릴 표시를 두고 거기서만 위반으로 낸다.
     """
     if tools_dir is None:
         tools_dir = Path(__file__).resolve().parent
@@ -88,9 +90,10 @@ def check_bundle_identity(
     disk = {
         nfc(p.relative_to(root).as_posix()): p for p in bundle_files(root)
     }
+    tools = {nfc(p.relative_to(root).as_posix()): p for p in tool_files(root)}
     out: list[Finding] = []
     for rel in sorted(manifest):
-        path = disk.get(rel)
+        path = disk.get(rel) or tools.get(rel)
         if path is None:
             out.append(Finding(
                 VIOLATION, "bundle", _shown(rel),

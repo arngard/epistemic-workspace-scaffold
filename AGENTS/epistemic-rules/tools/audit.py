@@ -102,8 +102,10 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
      태그는 경고
      (묶음은 AGENTS/epistemic-rules.md와 AGENTS/epistemic-rules/ 아래. 읽을
       수 없는 tags는 항목 14 소관이라 건너뜀. 생성 색인 쪽 파일은 제외)
- 30. 상류 묶음 파일과 상류 목록(tools/bundle-manifest.sha256)의 대조 - 내용
-     차이, 누락, 목록 밖 파일, 목록 형식 오류는 위반
+ 30. 상류 묶음 파일, 상류가 출고한 스킬과 서브에이전트 정의(.claude/skills,
+     .claude/agents)와 상류 목록(tools/bundle-manifest.sha256)의 대조 - 내용
+     차이, 누락, 목록 밖 묶음 파일, 목록 형식 오류는 위반. 목록에 없는 스킬과
+     서브에이전트 정의는 자손의 것이라 허용
      (이 도구가 감사 대상 루트의 묶음에 있을 때만. 상류 저장소는
       build_index.py --bundle-manifest로 목록을 다시 만들고, 상속한 저장소는
       파일을 되돌린다)
