@@ -25,7 +25,7 @@ CLOSED = "---\ndate created: 2026-01-01\ndate closed: 2026-01-02\n---\n\n"
 
 
 def status(stamp):
-    return ("# 상태\r\n\r\n| 이름 | 마지막 수행 |\r\n|---|---|\r\n| 형식 감사 | 2999-01-01 00:00:00 |\r\n"
+    return ("# 상태\r\n\r\n| 이름 | 마지막 수행 |\r\n|---|---|\r\n| 링크 점검 | 2999-01-01 00:00:00 |\r\n"
             f"| 에피스테믹 의미 감사 | {stamp} |\r\n")
 
 
@@ -169,6 +169,37 @@ class CandidatesTest(unittest.TestCase):
         self.assertEqual(self.found("범위에서 바뀐 문서"),
                          [ES + "strategy/2026-01-01 끝남.md", ES + "strategy/2026-01-01 열림.md"])
         self.assertEqual(self.found("범위에서 바뀐 규범"), ["AGENTS/norm.md"])
+
+    def test_unchanged_documents_after_clean_commit_have_no_candidates(self):
+        self.write(ES + "strategy/old.md", HEAD + "미결이다.\n")
+        self.write(ES + "strategy/changed.md", HEAD + "가\n")
+        self.write(ES + "knowledge/old.md", HEAD + "# 사실\n")
+        self.write(TREE, "- [x] 남은 노드\n")
+        self.commit()
+        self.assert_lines("미결이라는", ES + "strategy/old.md:6")
+        self.commit("감사\n\nSemantic-Audit: clean")
+        self.write(ES + "strategy/changed.md", HEAD + "미결이다.\n")
+        self.commit()
+        self.assert_lines("미결이라는", ES + "strategy/changed.md:6")
+        self.assertEqual(self.found("출처 절이"), [])
+        self.assertEqual(len(self.found("남아 있는")), 1)
+        self.assert_lines("기준 시각보다", f"{STATUS}:6")
+
+    def test_documents_under_dated_folder_are_history(self):
+        body = HEAD + "2026-02-03 결정으로 `gone.md`를 지웠다.\n"
+        self.write(ES + "strategy/2026-02-03 조사/표본.md", body)
+        self.write(ES + "strategy/s.md", body)
+        self.commit()
+        self.assert_lines("현재적 문서에", ES + "strategy/s.md:6")
+        self.assert_lines("없는 파일", ES + "strategy/s.md:6")
+
+    def test_norms_inside_materials_and_projects_are_out_of_scope(self):
+        self.commit("감사\n\nSemantic-Audit: clean")
+        for rel in ("reference/자료/AGENTS/a.md", "reference/자료/AGENTS.md", "implementation/app/AGENTS.md",
+                    "reference/AGENTS.md"):
+            self.write(rel, "# 규범\n")
+        self.commit()
+        self.assertEqual(self.found("범위에서 바뀐 규범"), ["reference/AGENTS.md"])
 
     def test_bundle_manifest_changed_outside_upstream(self):
         self.commit()

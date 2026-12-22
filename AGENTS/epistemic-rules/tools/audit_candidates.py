@@ -7,9 +7,11 @@
 collect: 후보를 규칙별로 모아 그 워크트리의 git 폴더 안 REPORT_NAME 파일에 쓰고, 화면에는
 파일 경로와 규칙별 개수만 낸다. 문서는 고치지 않는다. 후보는 위반이 아니라 원문을 열어 판정할
 자리다. 후보에 없다고 문제가 없는 것도 아니다. 범주 배치, 문서 사이의 모순, 규범 문장은 이
-도구가 거의 잡지 못하므로 감사자가 범위 전체에서 따로 본다.
+도구가 거의 잡지 못하므로 감사자가 따로 읽어 찾는다.
+- 규칙을 고를 때 쓰지 않은 처음 보는 레포에서는 확정될 위반의 일부만 짚는다. 감사 범위를 정하는 보조다.
 - 대상은 형식 감사와 같은 문서(_audit_core.iter_md_files)에서 상류 묶음과 생성 색인을 뺀 것이다.
-  동결 문서(date closed)는 출처 절만 본다.
+  동결 문서(date closed)는 출처 절만 본다. 직전 클린 커밋이 있으면 그 뒤에 바뀐 문서에서만 후보를
+  내고, 없으면 전체를 본다. STATUS, 작업 트리의 노드, 브랜치 규칙은 늘 전체를 본다.
 - 이력의 범위는 직전 클린 커밋 뒤, 없으면 상류(upstream/main)와 갈라진 뒤다. 둘 다 없으면
   이력 전체를 보고 바뀐 문서 목록은 내지 않는다.
 - 링크가 가리키는 파일과 절의 실재는 형식 감사가 보므로, 여기서는 링크가 아닌 인라인 코드의
@@ -54,7 +56,7 @@ QUERY_TIMEOUT = 120
 # 규칙 하나가 후보 파일을 채우지 않게 하는 상한. 넘긴 개수는 파일에 적는다.
 MAX_PER_RULE = 200
 CLOSED_RE = re.compile(field_key_pattern("date closed") + r"[ \t]*\S", re.MULTILINE)
-SOURCE_SECTIONS = ("출처", "근거 자료", "참고")
+SOURCE_SECTIONS = ("출처", "근거 자료", "참고", "정한 주체와 시점")
 DATE = r"\d{4}-\d{2}-\d{2}"
 DATE_ERE = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
 HISTORY_WORDS = (
@@ -63,14 +65,15 @@ HISTORY_WORDS = (
 # 현재적 문서에 쌓인 이력: 날짜와 결정, 변경의 말이 함께 있는 줄, 옛 상태의 서술, 커밋 해시.
 # 외부 자료의 확인 날짜("2026-01-01 확인")는 이력이 아니다.
 HISTORY_RE = re.compile(
-    rf"{DATE}(?! 확인).{{0,60}}?(?:{HISTORY_WORDS})|(?:{HISTORY_WORDS}).{{0,20}}?{DATE}(?! 확인)|처음에는"
+    rf"@\S+ {DATE}|{DATE}(?! 확인).{{0,60}}?(?:{HISTORY_WORDS})|(?:{HISTORY_WORDS}).{{0,20}}?{DATE}(?! 확인)|처음에는"
     r"|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b"
 )
-OPEN_RE = re.compile(r"미결|대기 항목|정하지 (?:않았|못했)")
+OPEN_RE = re.compile(r"미결|(?<!판)정하지 (?:않았|못했)")
+ORDERED_RE = re.compile(r"\d+\. ")
 STEP_RE = re.compile(r"\d단계|단계 \d")
 # 범주마다 그 범주에 두지 않는 내용의 표지 낱말 (ref: epistemic-structure/AGENTS/epistemic-rules.md).
 CATEGORY_RULES = (
-    ("지식 문서의 판단과 지침", ("knowledge",), re.compile(r"함의|탈락|채택|해야 한다|일반적인")),
+    ("지식 문서의 판단과 지침", ("knowledge",), re.compile(r"함의|탈락|채택|일반적인")),
     ("온톨로지 문서의 예시, 규칙, 처리 방식", ("ontology",), re.compile(
         r"예를 들어| 등\)|보통|이상적|할 수 있다|하면,|[따단]른?다\.|구분한다")),
     ("온톨로지 밖의 개념 정의", ("strategy", "specification"), re.compile(
@@ -90,6 +93,11 @@ def query(root: Path, *args: str) -> str:
     return out
 
 
+def dated(rel: str) -> bool:
+    """이름이나 상위 폴더 이름에 날짜 프리픽스가 있으면 히스토리 문서다."""
+    return any(has_date_prefix(Path(part)) for part in rel.split("/"))
+
+
 class Doc:
     """검사할 문서 하나. lines는 front matter와 코드 펜스를 뺀 (줄 번호, 절 제목, 줄)이다."""
 
@@ -101,7 +109,7 @@ class Doc:
         parts = self.rel.split("/")
         self.category = parts[1] if parts[0] == "epistemic-structure" and len(parts) > 2 else ""
         self.norm = NORMS_DIR_NAME in parts or path.name == DESCRIPTOR_NAME
-        self.dated = has_date_prefix(path)
+        self.dated = dated(self.rel)
         self.closed = bool(match and CLOSED_RE.search(match.group(1)))
         self.lines: "list[tuple[int, str, str]]" = []
         section, fence = "", False
@@ -219,16 +227,21 @@ def unmarked_references(docs: "list[Doc]") -> "list[str]":
     return found
 
 
-def unlinked_terms(docs: "list[Doc]") -> "list[str]":
-    """개체 문서의 표제어를 쓰면서 그 문서를 링크하지 않은 다른 범주 문서. 표제어마다 후보 하나."""
+def unlinked_terms(every: "list[Doc]", docs: "list[Doc]") -> "list[str]":
+    """docs 가운데 개체 문서의 표제어를 쓰면서 그 문서를 링크하지 않은 다른 범주 문서. 표제어마다 후보 하나.
+
+    상위 문서(X.md)가 링크했으면 하위 문서(X/Y.md)는 생략할 수 있어 뺀다.
+    """
     found = []
-    others = [d for d in docs if d.category not in ("", "ontology") and not d.norm]
-    for entity in docs:
+    bodies = {d.rel: d.body for d in every}
+    others = [d for d in docs if d.category not in ("", "ontology") and not d.norm and not d.dated]
+    for entity in every:
         heading = HEADING_RE.search(entity.body)
         if not entity.rel.startswith("epistemic-structure/ontology/entity/") or entity.norm or not heading:
             continue
         term = heading.group(1).split(" (")[0]
-        users = [d.rel for d in others if term in d.body and entity.path.name not in d.body]
+        users = [d.rel for d in others if term in d.body and entity.path.name not in d.body
+                 and entity.path.name not in bodies.get(d.rel.rpartition("/")[0] + ".md", "")]
         if users:
             more = " 등" if len(users) > 5 else ""
             found.append(f'{entity.rel} 표제어 "{term}"을 링크 없이 쓴 문서 {len(users)}편: {", ".join(users[:5])}{more}')
@@ -256,7 +269,7 @@ def changed_closed(root: Path, base: str) -> "list[str]":
     if code not in (0, 1):  # 1은 맞는 파일이 없다는 뜻이다
         raise ValueError("git grep이 실패했다")
     closed = {p.split(":", 1)[1] for p in out.split("\0") if p}
-    return [p for p in changed_files(root, base, "--diff-filter=M") if p in closed and has_date_prefix(Path(p))]
+    return [p for p in changed_files(root, base, "--diff-filter=M") if p in closed and dated(p)]
 
 
 def changed_documents(root: Path, base: str) -> "tuple[list[str], list[str]]":
@@ -266,9 +279,12 @@ def changed_documents(root: Path, base: str) -> "tuple[list[str], list[str]]":
         path = Path(rel)
         if path.suffix != ".md" or is_index_file(path.name):
             continue
+        # reference/와 implementation/ 직속의 디스크립터는 자료가 아니라 규범이다.
+        if in_material_content(root, root / rel) and path.parts[1:] != (DESCRIPTOR_NAME,):
+            continue
         if rel.startswith(".claude/") or NORMS_DIR_NAME in path.parts or path.name == DESCRIPTOR_NAME:
             norms.append(rel)
-        elif not rel.startswith(".") and not in_material_content(root, root / rel):
+        elif not rel.startswith("."):
             docs.append(rel)
     return docs, norms
 
@@ -283,15 +299,19 @@ def candidates(root: Path) -> "list[tuple[str, list[str]]]":
 
     every = [Doc(root, p) for p in iter_md_files(root)
              if not is_bundle_path(root, p) and not is_index_file(p.name) and p.name not in EXEMPT_FILENAMES]
-    docs = [d for d in every if not d.closed]
+    status = next((d for d in every if d.rel == STATUS_REL.as_posix()), None)
+    if clean.strip():  # 직전 감사가 판정한 문서의 후보를 되풀이하지 않는다
+        fresh = {nfc(p) for p in changed_files(root, base, "--diff-filter=d")}
+    else:
+        fresh = {d.rel for d in every}
+    docs = [d for d in every if not d.closed and d.rel in fresh]
     # 날짜 프리픽스 문서와 발견 일자를 적는 지식 문서는 날짜가 본문의 일부다.
     current = [d for d in docs if not d.dated and d.category != "knowledge" and d.rel != STATUS_REL.as_posix()]
     tree = root / TASK_TREE_REL
     nodes = task_nodes(read(tree)) if tree.is_file() else []
-    status = next((d for d in docs if d.rel == STATUS_REL.as_posix()), None)
     # 단계 번호를 정하는 문서 자신과, 절차의 단계를 가리키는 규범과 작업 트리는 뺀다.
     steps = [d for d in current if d.category and not d.norm and not any(
-        STEP_RE.search(section) for _, section, _ in d.lines)]
+        STEP_RE.search(section) or ORDERED_RE.match(line) for _, section, line in d.lines)]
 
     result = [
         ("기준 시각보다 이른 STATUS 행", status_rows(root, status, threshold)),
@@ -299,9 +319,9 @@ def candidates(root: Path) -> "list[tuple[str, list[str]]]":
         ("없는 브랜치를 가리키는 노드", missing_branches(root, nodes)),
         ("현재적 문서에 쌓인 이력", matches(current, HISTORY_RE, skip_sources=True)),
         ("미결이라는 서술", matches(docs, OPEN_RE)),
-        ("없는 파일을 가리키는 문장", missing_files(root, docs)),
+        ("없는 파일을 가리키는 문장", missing_files(root, [d for d in docs if not d.dated])),
         ("채우지 않은 상류 문구", unfilled(docs)),
-        ("출처 절이 없는 지식 문서", missing_sources(every)),
+        ("출처 절이 없는 지식 문서", missing_sources([d for d in every if d.rel in fresh])),
     ]
     for name, categories, pattern in CATEGORY_RULES:
         result.append((name, matches([d for d in docs if d.category in categories and not d.norm], pattern, True)))
@@ -309,7 +329,7 @@ def candidates(root: Path) -> "list[tuple[str, list[str]]]":
         ("다른 문서에 옮겨 적은 단계 번호", matches(steps, STEP_RE)),
         ("깨진 링크 조각", broken_links(docs)),
         ("참고 절의 표지 없는 링크", unmarked_references(docs)),
-        ("용어 링크 없이 쓴 표제어", unlinked_terms(docs)),
+        ("용어 링크 없이 쓴 표제어", unlinked_terms(every, docs)),
         ("reference 원본의 변경", changed_references(root, scope)),
     ]
     if fork.strip():
