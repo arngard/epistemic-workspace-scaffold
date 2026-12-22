@@ -1,5 +1,6 @@
 [
-  {"id": "hooks-path", "title": "커밋 전 훅 연결(core.hooksPath)", "kind": "git-config", "params": {"key": "core.hooksPath", "value": "{tools}/hooks"}},
+  {"id": "hooks-path", "title": "git 훅 연결(core.hooksPath)", "kind": "git-config", "params": {"key": "core.hooksPath", "value": "{tools}/hooks"}},
+  {"id": "push-submodules", "title": "원격에 없는 서브모듈 커밋을 가리키는 푸시 막기(push.recurseSubmodules)", "kind": "git-config", "params": {"key": "push.recurseSubmodules", "value": "check"}},
   {"id": "python", "title": "Python 3.9 이상", "kind": "require-command", "params": {"candidates": ["python3", "python", "py -3"], "args": ["--version"], "min_version": "3.9"}},
   {"id": "git", "title": "git", "kind": "require-command", "params": {"candidates": ["git"], "args": ["--version"]}}
 ]

@@ -1,37 +1,40 @@
 ---
 date created: 2026-10-23
-date modified: 2026-11-28
+date modified: 2026-12-23
 tags: [agents, 워크스페이스, 운영, epistemic-rules]
+description: main 머지를 PR과 직접 머지 가운데 고르는 기준, 폐기, main에 직접 올라간 커밋의 정정, 막힌 푸시와 잔존의 처리
 ---
 
 # 머지 타입 분기
 
-단위 작업 종료 흐름 4단계(main 머지)의 세부 절차다. 이 문서가 워크플로 조립 지점이다. 전체 흐름은 [unit-task-workflow.md](../unit-task-workflow.md).
+단위 작업을 main에 머지하는 방식의 선택과 예외다. 실행 단계는 [unit-task-finish](../../../.claude/skills/unit-task-finish/SKILL.md) 스킬, 명령의 세부는 [unit_task.py](../tools/unit_task.py)의 docstring에 있다.
 
 ## 타입 결정
 
-두 타입 중 하나로 진행한다. 기본은 PR 타입이며, 브랜치 관리자 타입(직접 머지)은 사용자가 PR 생략을 명시적으로 허용하거나 지시한 경우에만 쓴다. 그런 경우는 "그냥 머지해", "메인 푸시 OK", "PR 생략"처럼 PR 단계 생략 의도가 드러나는 표현이 있을 때다. routines, cron 자동 트리거는 PR 타입을 강제한다. 타입 결정이 모호하면 사용자에게 확인하고 AI 자율로 정하지 않는다. 본 절이 머지 타입 분기 규칙의 SSOT(single source of truth; 단일 진실 공급원)이며, pr-workflow는 PR 타입으로 확정된 뒤 조립되는 모듈이다.
+기본은 PR 타입이다. 브랜치 관리자 타입(직접 머지)은 사용자가 PR 생략을 명시적으로 허용하거나 지시한 경우에만 쓴다. "그냥 머지해", "메인 푸시 OK", "PR 생략"처럼 PR 단계를 생략하려는 뜻이 드러나는 표현이 있을 때다. 예약이나 cron 같은 자동 트리거는 PR 타입을 강제한다. 모호하면 사용자에게 확인하고 AI가 정하지 않는다.
 
 ## PR 타입
 
-[pr-workflow.md](../pr-workflow.md)를 조립한다(PR 생성, 검토 대응, 능동 확인, 머지, 브랜치 정리).
-
-원격 저장소에서 하는 머지는 로컬 훅을 거치지 않아 형식 감사와 main 머지 검사가 돌지 않는다. 그래서 머지 전에 작업 브랜치에서 `audit.py`와 main 머지 검사([main-merge-checks.md](../main-merge-checks.md))를 손으로 돌리고, 위반이나 실패가 없을 때 머지한다 (see: [commit-hook.md](../folder-index/commit-hook.md)).
+[pr-create](../../../.claude/skills/pr-create/SKILL.md)와 [pr-respond](../../../.claude/skills/pr-respond/SKILL.md) 스킬로 진행한다. 원격 저장소에서 하는 머지는 로컬 훅을 거치지 않아 형식 감사와 main 머지 검사([main-merge-checks.md](../main-merge-checks.md))가 돌지 않으므로, 머지 전에 작업 브랜치에서 손으로 돌려 통과시킨다. PR을 만들기 전에 돌리고, 그 뒤 커밋이 더해졌으면 머지하기 전에 다시 돌린다 (see: [git-hooks.md](../git-hooks.md) "훅이 막지 못하는 경우").
 
 ## 브랜치 관리자 타입
 
-주 워크트리에서 `git merge <branch> --no-ff && git push origin main && git worktree remove <워크트리 경로> && git branch -d <branch>`. 브랜치는 워크트리를 지운 뒤에야 지워진다. 워크트리 제거가 거부되는 경우의 처리는 [../branch-strategy.md](../branch-strategy.md) "작업 공간"의 정리 항목을 따른다. `--no-ff`로 단위 작업 머지 커밋을 명시적으로 남긴다. 메시지는 `Merge <branch>: <요약>` 형식으로, 무엇을 왜 바꿨는지만 적는다 - 승인, 검토 통과 여부는 커밋 텍스트에 남기지 않는다(검토는 종료 흐름 "사용자 검토 통과" 단계의 상호작용으로 처리되는 절차이지 커밋에 기록할 상태가 아니다).
+`unit_task.py merge`가 `--no-ff`로 머지 커밋을 남긴다. 단위 작업 하나가 first-parent 이력의 머지 하나로 보여야 하기 때문이다. 머지 메시지에는 무엇을 왜 바꿨는지만 적는다. 승인이나 검토 통과 여부는 커밋 텍스트에 남기지 않는다 - 검토는 종료 때의 상호작용이지 커밋에 기록할 상태가 아니다.
+
+## 폐기
+
+사용자가 폐기를 정하면 머지하지 않고 워크트리와 로컬, 원격 브랜치를 지운다. `unit_task.py cleanup`은 머지되지 않은 브랜치를 지우지 않으므로 `git worktree remove`와 `git branch -D`로 직접 지운다. 되살릴 수 없게 되므로 지울 브랜치를 사용자에게 확인받는다. 착수 전부터 main의 작업 트리에 있던 노드를 취소할지는 함께 묻는다.
 
 ## main에 직접 올라간 커밋의 정정
 
-브랜치를 거치지 않은 커밋이 이미 main에 올라가 원격에 푸시되었고 원격 main이 아직 마지막 직접 커밋을 가리키면, 이력을 고쳐 쓰거나 강제 푸시하지 않고 그 커밋들을 머지 커밋 하나로 묶어 정정한다. 직접 커밋 전의 main 커밋을 첫 부모로, 마지막 직접 커밋을 둘째 부모로 삼는 머지 커밋은 원격 main의 후손이므로 fast-forward로 푸시된다. 그 머지 커밋의 내용은 마지막 직접 커밋과 같고, first-parent 이력에서는 직접 커밋들이 단위 작업 머지 하나로 보인다. 이 정정도 main 반영이므로 종료 흐름의 사용자 검토를 거친다.
+브랜치를 거치지 않은 커밋은 `unit_task.py fix-main`으로 정정한다. 이미 푸시한 것은 이력을 고쳐 쓰거나 강제 푸시하지 않고 머지 커밋 하나로 묶는다. 직접 커밋 전의 main 커밋을 첫 부모로, 마지막 직접 커밋을 둘째 부모로 삼는 머지 커밋은 원격 main의 후손이라 fast-forward로 푸시되고, 내용은 같으면서 first-parent 이력에서는 단위 작업 머지 하나로 보인다.
 
-1. 마지막 직접 커밋에 브랜치를 단다: `git branch <branch> <마지막 직접 커밋>`.
-2. 직접 커밋 전의 main 커밋에서 HEAD가 분리된(detached) 워크트리를 만들고 그 안에서 머지한다: `git worktree add --detach <워크트리 경로> <직접 커밋 전 main 커밋>` 다음 `git -C <워크트리 경로> merge --no-ff <branch> -m "Merge <branch>: main 직접 커밋 정정 - <요약>"`. 주 워크트리는 main에서 옮기지 않는다([../branch-strategy.md](../branch-strategy.md) "작업 공간"). 이 머지에는 시작점 커밋(워크로그 등재)이 없다. 그래서 메시지의 `main 직접 커밋 정정` 문구로 정정 머지임을 밝힌다. 의미 감사는 이 문구가 있는 머지를 자율 머지로 판정하지 않는다.
-3. 주 워크트리에서 main을 그 머지 커밋으로 옮기고 푸시한다: `git merge --ff-only <머지 커밋> && git push origin main`.
-4. 정리: `git worktree remove <워크트리 경로> && git branch -d <branch>`.
+- 정정도 main 반영이므로 사용자 결정을 거친다.
+- 정정 머지에는 착수 등재가 없다. 그래서 메시지에 `main 직접 커밋 정정` 문구가 들어가고, 의미 감사는 이 문구가 있는 머지를 자율 머지로 판정하지 않는다.
+- 푸시하지 않아 작업 브랜치로 옮긴 커밋에도 착수 등재가 없다. 그 브랜치의 작업 트리에 노드와 브랜치 속성을 손으로 적어 커밋한 뒤 종료 흐름을 잇고, 머지 메시지에 같은 문구를 넣는다.
+- 도구가 이력이 섞여 있다고 멈추면 이력을 보고 사용자와 정한다.
 
 ## 환경 안전망과 잔존 점검
 
-- 환경 안전망이 main 푸시를 차단하면(일부 하네스의 "main 직접 푸시 금지") 우회 편법을 자율로 쓰지 않는다. 차단 사실을 보고하고 처리 결정을 요청한다.
-- 머지, 푸시, 브랜치 삭제 후 `git worktree list`(작업 워크트리 잔존)와 `git branch -a`(로컬/원격 브랜치 잔존, `git fetch --prune` 동반)를 확인한다. 잔존이 있으면 본 단위 작업의 후속으로 즉시 정리한다.
+- 실행 환경이 main 푸시를 막으면(일부 도구의 "main 직접 푸시 금지") 우회하지 않고 막힌 사실을 보고해 결정을 받는다.
+- 머지한 브랜치와 워크트리가 남아 있으면 이 단위 작업의 후속으로 바로 정리한다. 훅이 없는 환경에서는 `git worktree list`와 `git fetch --prune` 뒤의 `git branch -a`로 확인한다. 정리 대상은 이 세션이 만든 것에 한정한다.

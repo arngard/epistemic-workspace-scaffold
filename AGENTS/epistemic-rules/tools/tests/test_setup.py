@@ -180,11 +180,11 @@ class LoadItemsTest(SetupTestBase):
         self.assertTrue(items)
         self.assertTrue(all(i.kind in core.KINDS for i in items))
 
-    def test_shipped_python_candidates_match_pre_commit_hook(self):
+    def test_shipped_python_candidates_match_hooks(self):
         items, _ = core.parse_spec((TOOLS / "setup-items.json").read_text(encoding="utf-8"), "setup-items.json")
         python = [i for i in items if i.id == "python"][0]
         self.assertEqual(python.params["candidates"], ["python3", "python", "py -3"])
-        self.assertIn('for c in python3 python "py -3"', (TOOLS / "hooks" / "pre-commit").read_text(encoding="utf-8"))
+        self.assertIn('for c in python3 python "py -3"', (TOOLS / "hooks" / "find-python.sh").read_text(encoding="utf-8"))
 
     def test_scope_key_ignored(self):
         items, errors = core.parse_spec(json.dumps([

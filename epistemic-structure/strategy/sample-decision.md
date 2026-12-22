@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-19
+date modified: 2026-12-23
 tags: [strategy, 샘플]
 importance: 하
 urgency: 하
@@ -10,7 +10,7 @@ description: 전략 문서의 위치와 형식을 보여 주는 튜토리얼 샘
 # (샘플) 전략 문서
 
 > [주의] 이 파일은 스캐폴드가 제공하는 튜토리얼 샘플이다.
-> 실제 내용 작성 시 이 파일을 삭제하고, 의미 있는 이름의 새 파일로 교체한다.
+> 실제 내용 작성 시 사용자 확인을 받아 이 파일을 삭제하고, 의미 있는 이름의 새 파일로 교체한다.
 > 파일명은 `why-*.md` 또는 결정 주제를 명시하는 형태가 좋다. 예: `why-single-module-first-release.md`.
 > 문서 형식(front matter 속성, 섹션 구조, 등급 정의)은 [epistemic-rules.md](AGENTS/epistemic-rules.md) "작성 스타일" 참조.
 

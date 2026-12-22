@@ -423,6 +423,7 @@ class HookTest(unittest.TestCase):
         self.write("INDEX2.md", GEN)
         self.assertEqual(self.commit("AGENTS.md", "a.md", "INDEX2.md"), 0)
         self.install_tools()
+        self.git("checkout", "-q", "-b", "work")
         self.write("b.md", HFM)
         self.assertEqual(self.commit("b.md"), 0, self.last_err)
         tracked = self.git("ls-files").split()
@@ -431,6 +432,7 @@ class HookTest(unittest.TestCase):
 
     def test_second_commit_no_index_change(self):
         self.install_tools()
+        self.git("checkout", "-q", "-b", "work")
         self.assertEqual(self.commit_status(), 0, self.last_err)
         self.write("c.txt", "x\n")
         self.assertEqual(self.commit("c.txt"), 0, self.last_err)
@@ -476,6 +478,7 @@ class HookTest(unittest.TestCase):
 
     def test_hook_does_not_touch_manifest(self):
         tools = self.install_tools()
+        self.git("checkout", "-q", "-b", "work")
         x = "AGENTS/epistemic-rules/x.md"
         # 상류 묶음 문서는 tags에 epistemic-rules를 단다.
         xfm = HFM.replace("[규칙]", "[규칙, epistemic-rules]")
@@ -494,12 +497,13 @@ class HookTest(unittest.TestCase):
         self.assertEqual(self.git("show", "HEAD:" + MANIFEST_REL), before)
 
     def test_commit_does_not_audit(self):
-        # 일반 커밋은 main에서도 감사하지 않고 색인만 담는다.
+        # 머지가 아닌 커밋은 main의 첫 커밋에서도 감사하지 않고 색인만 담는다.
         self.install_tools()
         self.write("a.md", "본문\n")
         self.assertIn("INDEX.md", self.committed_names())
         self.assertNotIn("감사 완료", self.last_err)
         self.add_check("a.py", "raise SystemExit(1)\n")
+        self.git("checkout", "-q", "-b", "work")
         self.write("b.md", HFM)
         self.assertEqual(self.commit("b.md"), 0, self.last_err)
 
@@ -590,8 +594,10 @@ class HookTest(unittest.TestCase):
         self.git(*args)
         self.git("checkout", "-q", "main")
         # 색인에 영향이 없는 변경이라 텍스트 머지한 색인이 생성 결과와 같다.
+        # 훅은 main 직접 커밋을 막으므로 이 준비 커밋만 훅을 끄고 만든다.
         self.write("a.md", HFM + "more\n")
-        self.assertEqual(self.commit("a.md"), 0, self.last_err)
+        self.git("add", "a.md")
+        self.git("-c", "core.hooksPath=", "commit", "-q", "-m", "t")
 
     def merge_side(self, cwd=None):
         return self.run_git("-C", str(cwd or self.root), "merge", "--no-ff",
