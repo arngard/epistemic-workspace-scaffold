@@ -165,7 +165,7 @@ class EdgeTest(ConditionSourceBase):
         self.assertEqual(parse_condition(self.root)[0], 47)
 
     def test_table_without_audit_row_falls_through(self):
-        self.write(OVERRIDE_REL, HEAD + row("형식 감사", "push 시"))
+        self.write(OVERRIDE_REL, HEAD + row("링크 점검", "push 시"))
         self.write(RULE_REL, rule_text(47))
         self.assertEqual(parse_condition(self.root)[2], RULE_REL)
 

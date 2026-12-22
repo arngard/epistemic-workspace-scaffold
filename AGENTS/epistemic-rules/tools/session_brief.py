@@ -24,7 +24,7 @@ EPISTEMIC_AUDIT_TOOLS에 이 도구 폴더), 표준 출력의 텍스트를 "확�
 늘어도 판정 절이 요약 상한 밖으로 밀려나지 않게 한다. 계약은
 session-brief-extensions.md에 있다.
 
-주기 작업 절은 STATUS에 의미 감사와 형식 감사 밖의 행이 있을 때만 두고, 행마다 마지막 수행 시각과
+주기 작업 절은 STATUS에 의미 감사 밖의 행이 있을 때만 두고, 행마다 마지막 수행 시각과
 주기 조건 문구를 낸다. 조건은 말로 적혀 있어 넘겼는지는 세션이 판단한다.
 
 절의 순서: 인스턴스 확장 절과 현재 작업 절을 맨 앞에 두고, 이어서 짧고 판정이 걸린 절(형식 감사, 의미 감사 판정, 주기 작업, reference 미처리,
@@ -755,7 +755,7 @@ def parse_semantic(code: int, out: str) -> "list[str]":
 
 
 def periodic_rows(root: Path) -> "list[str]":
-    """STATUS에서 의미 감사와 형식 감사 밖의 행마다 마지막 수행과 주기 조건을 한 줄로 낸다.
+    """STATUS에서 의미 감사 밖의 행마다 마지막 수행과 주기 조건을 한 줄로 낸다.
 
     조건은 자손 표(worklog/AGENTS.md), 칸이 셋인 옛 형식 STATUS 행, 상류 표 순으로 이름이 같은 행에서 읽는다.
     """
@@ -768,6 +768,7 @@ def periodic_rows(root: Path) -> "list[str]":
     conditions = {**{c[0]: c[1] for c in rule}, **{c[0]: c[2] for c in rows if len(c) > 2},
                   **{c[0]: c[1] for c in override}}
     # 의미 감사는 check_semantic_audit.py가 읽는 첫 행만 뺀다. 자손이 이름이 비슷한 행을 더 둘 수 있다.
+    # 형식 감사 행은 옛 출고본에서 온 자손의 STATUS에만 남아 있다. 세션마다 도는 감사라 보이지 않는다.
     judged = next((c for c in rows if AUDIT_ROW_KEY in c[0]), None)
     return [f"- {c[0]}: 마지막 수행 {c[1] or '(아직 없음)'}, 주기 {clip(conditions.get(c[0], '(적힌 곳 없음)'), ATTR_MAX)}"
             for c in rows if c is not judged and not c[0].startswith("형식 감사")]
