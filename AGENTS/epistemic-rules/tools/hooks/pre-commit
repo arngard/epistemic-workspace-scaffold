@@ -27,7 +27,7 @@ if [ "$(git symbolic-ref -q HEAD)" = refs/heads/main ]; then
         main_merge=1
     fi
 fi
-abort_hint="git merge --abort로 머지를 거두고 작업 브랜치에서 고친 뒤 다시 머지한다."
+abort_hint="git merge --abort로 머지를 거두고 작업 브랜치에서 고친 뒤 다시 머지한다. 거두면 손으로 푼 충돌 내용도 사라지므로 먼저 그 파일을 레포 밖에 복사한다."
 
 # 도구는 저장소 루트가 아니라 이 훅 파일 위치 기준으로 찾는다.
 tools=$(dirname "$(dirname "$0")")

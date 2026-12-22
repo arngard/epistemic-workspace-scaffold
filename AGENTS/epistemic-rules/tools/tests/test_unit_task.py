@@ -305,6 +305,7 @@ class MergeTest(Base):
         self.run_tool("finish", cwd=path)
         err = self.run_tool("merge", branch, "--summary", "요약", code=1)
         self.assertIn("merge --abort로 머지를 거두고", err)
+        self.assertIn("손으로 푼 충돌 내용도 사라진다", err)
         self.assertNotIn("git commit", err)
         self.assertNotIn("commit --no-edit", err)
         self.assertIn("형식 감사나 main 머지 검사", self.run_tool("merge", branch, "--summary", "요약", code=1))

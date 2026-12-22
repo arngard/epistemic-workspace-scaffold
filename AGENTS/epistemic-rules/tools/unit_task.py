@@ -475,7 +475,9 @@ def merge(args) -> None:
     ref = f"refs/heads/{args.branch}"
     again = "그 뒤 같은 명령을 다시 실행한다"
     at_main = f'git -C "{main.as_posix()}"'
-    undo = f"{at_main} merge --abort로 머지를 거두고 작업 브랜치에서 고쳐 커밋한다. {again}."
+    undo = (f"{at_main} merge --abort로 머지를 거두고 작업 브랜치에서 고쳐 커밋한다. {again}. "
+            "거두면 손으로 푼 충돌 내용도 사라진다. 충돌을 풀었으면 거두기 전에 그 파일을 레포 밖에 복사해 두고, "
+            "작업 브랜치에 main을 머지해 거기서 푼다.")
     if not args.summary.strip() or "\n" in args.summary:
         raise Stop("--summary는 비지 않은 한 줄로 적는다.")
     if ref == LOCAL_MAIN or not rev(main, ref):

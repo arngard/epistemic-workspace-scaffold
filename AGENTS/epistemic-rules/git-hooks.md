@@ -28,7 +28,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
   ```
 
 - `reference/` 원본의 변경은 사용자가 정한 것일 때만 커밋 메시지에 `Reference-Change: <사유>` 줄을 넣어 통과시킨다.
-- main 머지가 막히면 `git merge --abort`로 거두고 작업 브랜치에서 고친 뒤 다시 머지한다. main 위에서 고쳐 마치지 않는다. 색인이 낡아 멈춘 머지만 `git commit`으로 마친다.
+- main 머지가 막히면 `git merge --abort`로 거두고 작업 브랜치에서 고친 뒤 다시 머지한다. main 위에서 고쳐 마치지 않는다. 거두면 손으로 푼 충돌 내용도 사라지므로, 충돌을 풀었으면 그 파일을 먼저 레포 밖에 복사해 두고 작업 브랜치에 main을 머지해 거기서 푼다. 색인이 낡아 멈춘 머지만 `git commit`으로 마친다.
 - 감사는 머지 시점의 작업 트리를 본다. git이 무시하지 않는 미추적 초안의 위반도 main 머지를 막으므로, 초안을 고치거나 `.tmp/`로 옮긴다.
 
 ## 연결
@@ -38,7 +38,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
 - 자기 훅 폴더가 있는 레포는 그 폴더의 같은 이름 훅마다 [hooks/](tools/hooks/)의 훅을 인자와 표준 입력을 그대로 넘겨 부르고, 0이 아닌 종료 코드를 그대로 낸다. 대상은 `pre-commit`, `pre-merge-commit`, `prepare-commit-msg`, `commit-msg`, `pre-push`, `post-merge`다.
 - 훅은 레포의 코드를 자동으로 실행한다. 머지로 새로 들어온 훅, 감사 확장, main 머지 검사도 그 머지에서 돈다. 신뢰하지 않는 레포에서는 연결하지 않는다.
 - Python 3.9 이상을 찾지 못하면 훅은 커밋을 막는다.
-- 원격에 없는 서브모듈 커밋을 가리키는 푸시는 훅이 아니라 git 설정 `push.recurseSubmodules`의 `check`가 막는다. 설치 명세의 `push-submodules` 항목이 맞춘다. 받지 않은 서브모듈은 확인하지 못하고 통과한다.
+- 원격에 없는 서브모듈 커밋을 가리키는 푸시는 훅이 아니라 git 설정 `push.recurseSubmodules`의 `check`가 막는다. 설치 명세의 `push-submodules` 항목이 맞춘다. 받지 않은 서브모듈은 확인하지 못하고 통과한다. 이 설정은 서브모듈의 원격 브랜치만 보므로, 원격에 태그로만 있는 커밋도 막는다. `git -C <서브모듈> ls-remote --tags origin`에 그 커밋이 있으면 그 푸시만 `git push --recurse-submodules=no`로 한다. `unit_task.py merge`가 여기서 멈췄으면 푸시를 손으로 한 뒤 같은 명령을 다시 실행한다.
 
 ## 자손 설정
 
