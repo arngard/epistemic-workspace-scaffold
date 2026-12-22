@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-11-07
+date modified: 2026-12-23
 tags: [agents, 문서관리, 조직화, epistemic-rules]
 ---
 
@@ -20,10 +20,7 @@ tags: [agents, 문서관리, 조직화, epistemic-rules]
 
 각 scaffolding 폴더는 디스크립터(AGENTS.md)와 생성 색인(INDEX.md)을 두어, 디스크립터와 색인을 먼저 읽고 필요한 문서만 선택적으로 여는 방식으로 토큰 소진을 억제한다. "어떤 문서가 존재하는가"는 파일시스템이 SSOT(single source of truth; 단일 진실 공급원)이고 색인은 그로부터 생성된다.
 
-개별 문서는:
-- 파일명이 내용을 특정할 수 있는 구체적 이름이어야 한다.
-- 하나의 문서는 하나의 관심사만 다룬다.
-- 단일 문서가 커지면 하위 문서로 분할한다.
+개별 문서는 내용을 특정하는 구체적 파일명을 갖고 한 관심사만 다루며, 커지면 하위 문서로 나눈다 (see: [document-units.md](document-units.md)).
 
 ## 기각안
 - 단일 파일 + 목차: 목차로 탐색성은 개선되나 세션 시작 시 전체를 읽어야 하는 토큰 소진 문제는 그대로다.

@@ -1,19 +1,18 @@
 ---
 date created: 2026-10-26
-date modified: 2026-11-28
+date modified: 2026-12-23
 tags: [worklog, epistemic-rules]
+description: 상태 레지스트리의 갱신 기준과 행마다의 주기 조건, 자손이 주기를 덮어쓰는 방식
 ---
 
 # 상태 레지스트리 규칙
 
-[STATUS.md](../../STATUS.md)는 감사, 주기 작업의 레지스트리다. 현재적 문서이며 항상 최신값으로 덮어쓴다 (시간성 규약의 "히스토리 문서"와 구별된다 - ref: [document-temporality.md](../../../AGENTS/epistemic-rules/document-temporality.md)).
-
-진행 서사를 일절 두지 않는다. 진행 상태는 [TASK_TREE.md](../../TASK_TREE.md)가 담당한다.
+[STATUS.md](../../STATUS.md)는 감사, 주기 작업의 레지스트리다. 현재적 문서이며 항상 최신값으로 덮어쓴다. 진행 서사를 두지 않는다. 진행 상태는 [TASK_TREE.md](../../TASK_TREE.md)가 담당한다.
 
 ## 갱신 규칙
 
-- 감사, 주기 작업을 수행할 때마다 해당 행의 "마지막 수행"을 갱신한다. 시각은 KST 기준 `yyyy-MM-dd HH:mm:ss`이며 시간대 표기는 생략한다. 아직 한 번도 수행하지 않은 행의 마지막 수행은 `(아직 없음)`으로 둔다. 출고 상태의 STATUS는 모든 행이 이 표기다.
-- 자식 워크스페이스는 자기 감사, 주기 작업 행을 STATUS 표에 추가한다.
+- 감사, 주기 작업을 수행할 때마다 해당 행의 "마지막 수행"을 KST 시각 `yyyy-MM-dd HH:mm:ss`로 고치고 시간대 표기는 생략한다. 의미 감사 행은 `audit_candidates.py close`가 고친다. 한 번도 수행하지 않은 행은 `(아직 없음)`으로 둔다.
+- 자식 워크스페이스는 자기 감사, 주기 작업 행을 STATUS 표에 추가한다. 세션 시작 요약이 그 행의 마지막 수행과 주기 조건을 함께 보인다.
 - main 머지 때 훅이 돌린 형식 감사는 마지막 수행에 적지 않는다. 세션 시작 때처럼 결과를 보고 처리한 수행만 적는다.
 
 ## 주기 조건

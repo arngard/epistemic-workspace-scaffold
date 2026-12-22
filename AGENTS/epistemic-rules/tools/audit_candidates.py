@@ -2,7 +2,7 @@
 """의미 감사의 의심 후보 모으기(collect)와 감사 마감(close) (git 의존).
 
 맡는 규칙: AGENTS/epistemic-rules/agent-roles/epistemic-auditor.md "점검 항목"에서 낱말,
-문서 구조, git 이력으로 잡히는 것과, 그 하위 문서 trigger-baseline.md "기준점 갱신"의 시각 갱신.
+문서 구조, git 이력으로 잡히는 것과, 같은 문서 "기준점"의 trailer와 STATUS 시각 갱신.
 
 collect: 후보를 규칙별로 모아 그 워크트리의 git 폴더 안 REPORT_NAME 파일에 쓰고, 화면에는
 파일 경로와 규칙별 개수만 낸다. 문서는 고치지 않는다. 후보는 위반이 아니라 원문을 열어 판정할
@@ -241,7 +241,7 @@ def changed_files(root: Path, base: str, *args: str) -> "list[str]":
 
 
 def changed_references(root: Path, scope: str) -> "list[str]":
-    """reference/ 원본의 수정, 삭제, 이동 (ref: agent-roles/epistemic-auditor/git-context.md "확인 방법")."""
+    """reference/ 원본의 수정, 삭제, 이동 (ref: agent-roles/epistemic-auditor/criteria.md의 git 맥락 항목)."""
     skipped = [f"{REFERENCE_DIR}/{name}" for name in ("AGENTS.md", "CLAUDE.md", "AGENTS/", "INDEX*.md", "INDEX.yaml")]
     skipped += registered_progress_dirs(root)
     out = query(root, "log", "--first-parent", "--diff-filter=MDR", "--name-only", "-z", "--format=", scope,

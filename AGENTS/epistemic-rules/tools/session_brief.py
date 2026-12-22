@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """세션 시작 요약 (git 의존).
 
-session-boundaries.md "세션 시작" 1-5단계 가운데 판단이 필요 없는 부분을 모아
+session-boundaries.md "세션 시작" 목록에서 판단이 필요 없는 부분을 모아
 짧은 요약 하나로 낸다. 모델이 명령을 하나씩 돌려 출력을 컨텍스트에 쌓는 대신
 이 요약만 읽게 하려는 것이다. 무엇을 모으는지는 그 절이 정하고, 이 스크립트는
 그 수집을 구현한다. 처리할 것이 있는 절은 첫 줄 "할 일:"에 할 일을 직접 적어, 세션이
@@ -24,7 +24,10 @@ EPISTEMIC_AUDIT_TOOLS에 이 도구 폴더), 표준 출력의 텍스트를 "확�
 늘어도 판정 절이 요약 상한 밖으로 밀려나지 않게 한다. 계약은
 session-brief-extensions.md에 있다.
 
-절의 순서: 인스턴스 확장 절과 현재 작업 절을 맨 앞에 두고, 이어서 짧고 판정이 걸린 절(형식 감사, 의미 감사 판정, reference 미처리,
+주기 작업 절은 STATUS에 의미 감사와 형식 감사 밖의 행이 있을 때만 두고, 행마다 마지막 수행 시각과
+주기 조건 문구를 낸다. 조건은 말로 적혀 있어 넘겼는지는 세션이 판단한다.
+
+절의 순서: 인스턴스 확장 절과 현재 작업 절을 맨 앞에 두고, 이어서 짧고 판정이 걸린 절(형식 감사, 의미 감사 판정, 주기 작업, reference 미처리,
 워크트리, 머지 전 브랜치)을 앞에, 길어질 수 있는 최근 머지 문서 목록을 끝에
 둔다. 출력이 MAX_CHARS를 넘어 끝에서 자를 때 판정이 먼저 빠지지 않게 하려는
 것이다. 최근 머지 한 건의 문서는 MAX_DOCS_PER_MERGE개까지만 적고 남은 개수와
@@ -76,6 +79,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _setup_core  # noqa: E402
+from check_semantic_audit import AUDIT_ROW_KEY, OVERRIDE_REL, RULE_REL, STATUS_REL, table_rows  # noqa: E402
 
 MARKER = "[session-brief]"
 MAX_CHARS = 9000
@@ -260,6 +264,9 @@ def parse_cat_file(out: bytes, count: int) -> "list | None":
 
 
 ORIGIN_MAIN = "refs/remotes/origin/main"
+HEAD_REFS, ORIGIN_REFS = "refs/heads/", "refs/remotes/origin/"
+# 스킬은 도구가 목록을 따로 주거나 when-to-read.md로 찾는다. 섞으면 작업과 겹치는 문서가 상한에 밀린다.
+SKILL_EXCLUDES = (":(exclude).claude/skills", ":(exclude).agents/skills")
 
 
 def has_main(root: Path) -> bool:
@@ -289,13 +296,13 @@ def origin_main_state(root: Path) -> "tuple[str | None, int | None]":
 def recent_merges(
     root: Path, count: int, offline: bool = False,
 ) -> "list[tuple[str, str, list[tuple[str, str | None]]]] | None":
-    """main의 최근 첫 부모 커밋 count건(.md를 바꾼 것)과 바뀐 문서의 요약. 실패하면 None.
+    """main의 최근 첫 부모 커밋 count건(스킬 밖의 .md를 바꾼 것)과 바뀐 문서의 요약. 실패하면 None.
 
     offline은 main_doc_summaries에 넘긴다(--no-fetch).
     """
     code, out = git(
         root, "log", "--first-parent", "-m", "-n", str(count), "--name-only",
-        "--format=%x1e%h %s", LOCAL_MAIN, "--", "*.md",
+        "--format=%x1e%h %s", LOCAL_MAIN, "--", "*.md", *SKILL_EXCLUDES,
     )
     if code != 0:
         return None
@@ -343,6 +350,19 @@ def added_nodes(root: Path, base: str, ref: str) -> "list[tuple[int, str]] | Non
     return nodes
 
 
+# unit_task.py가 단위 작업의 시작과 마감에 만드는 커밋의 제목 머리.
+START_SUBJECT = "작업 착수: "
+FINISH_SUBJECTS = ("작업 트리 정리: ", "작업 확인 대기 표시: ")
+FINISHED_NOTE = "마감까지 마쳤다. 머지 결정을 기다린다."
+
+
+def is_finished(root: Path, commit: str) -> bool:
+    """브랜치의 단위 작업이 unit_task.py finish까지 끝났는가. 그 뒤 다시 착수했으면 아니다."""
+    _, out = git(root, "log", "--first-parent", "--format=%s", f"{LOCAL_MAIN}..{commit}")
+    last = next((s for s in out.splitlines() if s.startswith((START_SUBJECT, *FINISH_SUBJECTS))), "")
+    return last.startswith(FINISH_SUBJECTS)
+
+
 def unmerged_branches(
     root: Path, origin_main: "str | None" = None,
 ) -> "list[tuple[str, list[str] | None, bool]] | None":
@@ -353,6 +373,8 @@ def unmerged_branches(
     origin/main 양쪽 기준으로 모두 더해진 것만 남긴다. 로컬 main을 pull하기 전에도 다른 곳에서
     머지된 작업이나 원격 main에서 물려받은 노드가 그 브랜치의 작업으로 나오지 않게 하려는 것이다.
     origin/main 기준 비교만 실패하면 로컬 main 기준 노드를 남기고 세 번째 값을 참으로 둔다.
+    로컬과 origin의 끝이 같은 브랜치는 "<이름>, origin/<이름>" 한 항목으로 합치고, 마감까지 마친
+    브랜치는 노드 뒤에 FINISHED_NOTE를 더한다.
     참조는 같은 이름의 태그나 브랜치와 헷갈리지 않게 전체 이름으로 넘긴다.
     목록 조회가 실패하면 None, 로컬 main 기준 diff가 실패하면 그 브랜치의 노드가 None이다.
     """
@@ -364,11 +386,16 @@ def unmerged_branches(
     if code != 0:
         return None
     result = []
-    for line in out.splitlines():
-        ref, _, rest = line.partition(" ")
-        commit, _, name = rest.partition(" ")
+    refs = {ref: rest.partition(" ")[::2] for ref, _, rest in (l.partition(" ") for l in out.splitlines())}
+    for ref, (commit, name) in refs.items():
         if not commit or ref == "refs/remotes/origin/HEAD":
             continue
+        on_origin = ref.startswith(ORIGIN_REFS)
+        twin = ref.replace(ORIGIN_REFS, HEAD_REFS, 1) if on_origin else ref.replace(HEAD_REFS, ORIGIN_REFS, 1)
+        if refs.get(twin, ("",))[0] == commit:
+            if on_origin:
+                continue
+            name += f", origin/{ref[len(HEAD_REFS):]}"
         # 두 비교가 같은 브랜치 내용을 보도록 목록 조회 때의 커밋으로 비교한다.
         nodes = added_nodes(root, LOCAL_MAIN, commit)
         remote_failed = False
@@ -379,7 +406,10 @@ def unmerged_branches(
             else:
                 remote_set = set(remote)
                 nodes = [n for n in nodes if n in remote_set]
-        result.append((name, None if nodes is None else [text for _, text in nodes], remote_failed))
+        texts = None if nodes is None else [text for _, text in nodes]
+        if texts is not None and is_finished(root, commit):
+            texts.append(FINISHED_NOTE)
+        result.append((name, texts, remote_failed))
     return result
 
 
@@ -703,7 +733,7 @@ def parse_audit(code: int, out: str, prefix: str = "") -> "list[str]":
     result += violations[:MAX_VIOLATION_LINES]
     if len(violations) > MAX_VIOLATION_LINES:
         result.append(f"... 위반 {len(violations) - MAX_VIOLATION_LINES}줄 더 있음. audit.py를 직접 실행해 본다.")
-    # reference 색인 경고는 raw 자료가 사라졌다는 신호라 세션 시작 4단계가 따로 본다.
+    # reference 색인 경고는 raw 자료가 사라졌다는 신호라 위반이 아니어도 싣는다.
     result += [with_prefix(l.strip(), prefix) for l in lines if l.startswith("WARNING") and REFERENCE_YAML in l]
     return result
 
@@ -722,6 +752,25 @@ def with_prefix(line: str, prefix: str) -> str:
 def parse_semantic(code: int, out: str) -> "list[str]":
     lines = [l.strip() for l in out.splitlines() if l.strip()]
     return lines[-1:] if lines else [f"check_semantic_audit.py 종료 코드 {code}, 출력 없음. 직접 실행해 본다."]
+
+
+def periodic_rows(root: Path) -> "list[str]":
+    """STATUS에서 의미 감사와 형식 감사 밖의 행마다 마지막 수행과 주기 조건을 한 줄로 낸다.
+
+    조건은 자손 표(worklog/AGENTS.md), 칸이 셋인 옛 형식 STATUS 행, 상류 표 순으로 이름이 같은 행에서 읽는다.
+    """
+    try:
+        rows, override, rule = (
+            [c for c in table_rows(root / rel, rel.as_posix()) if len(c) > 1 and c[0] != "이름" and c[0].strip("-: ")]
+            for rel in (STATUS_REL, OVERRIDE_REL, RULE_REL))
+    except (OSError, ValueError) as exc:
+        return failed(f"주기 작업 행 읽기({exc})")
+    conditions = {**{c[0]: c[1] for c in rule}, **{c[0]: c[2] for c in rows if len(c) > 2},
+                  **{c[0]: c[1] for c in override}}
+    # 의미 감사는 check_semantic_audit.py가 읽는 첫 행만 뺀다. 자손이 이름이 비슷한 행을 더 둘 수 있다.
+    judged = next((c for c in rows if AUDIT_ROW_KEY in c[0]), None)
+    return [f"- {c[0]}: 마지막 수행 {c[1] or '(아직 없음)'}, 주기 {clip(conditions.get(c[0], '(적힌 곳 없음)'), ATTR_MAX)}"
+            for c in rows if c is not judged and not c[0].startswith("형식 감사")]
 
 
 def extension_sections(root: Path) -> "list[tuple[str, list[str]]]":
@@ -831,9 +880,11 @@ def setup_lines(root: Path) -> "list[str]":
 
 
 SEMANTIC_TODO = (
-    "착수 전에 의미 감사를 받는다. `python3 -B AGENTS/epistemic-rules/tools/audit_candidates.py collect .`로 후보를 "
-    "모아 epistemic-auditor 역할의 에이전트에 넘기고, 발견을 고치거나 작업 트리에 올린 뒤 같은 도구의 close로 마친다."
+    "맡은 일에 착수하기 전에 의미 감사의 단위 작업을 따로 시작해 semantic-audit 스킬"
+    "(.claude/skills/semantic-audit/SKILL.md)로 감사를 받고 발견을 처리한다. 사용자의 요청이 따로 있으면 "
+    "감사가 먼저임을 알리고, 사용자가 미루자고 할 때만 미룬다."
 )
+PERIODIC_TODO = "주기를 넘긴 것이 있으면 수행하고 worklog/STATUS.md의 그 행에 KST 시각을 적는다."
 SETUP_TODO = "사용자에게 알리고 동의를 받아 workspace-setup 스킬로 적용한다."
 BRANCH_TODO = (
     "아래 작업을 새로 시작하지 않는다. 진행 노드가 없는 브랜치는 그 첫 커밋을 본다. 이어받는 작업이면 그 브랜치의 "
@@ -869,7 +920,7 @@ def render(sections: "list[tuple[str, list[str]]]", root: "Path | None" = None) 
         title,
         f"{rule.as_posix()} \"세션 시작\"에서 볼 것을 모은 결과다. 다시 실행하지 않고, 그 규약과 작업 트리, "
         "상태 레지스트리를 통째로 읽지 않는다. \"할 일\"이 적힌 절만 처리한다. 이어서 작업에 맞는 스킬을 따르고"
-        "(스킬 목록이 없으면 .agents/skills/에서 찾는다), 작업 범위의 epistemic-structure/ 문서를 읽어 "
+        f"(스킬 목록이 없으면 {rule.with_name('when-to-read.md').as_posix()}에서 찾는다), 작업 범위의 epistemic-structure/ 문서를 읽어 "
         "기존 결정과 충돌하는지 확인한다. 막히거나 예외일 때만 위 규약을 연다.",
     ]
     for title, lines in sections:
@@ -942,6 +993,9 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
     audit_at = len(sections)
     code, out = run_tool("check_semantic_audit.py", root, SEMANTIC_TIMEOUT)
     sections.append(("의미 감사 트리거", todo(code == 1, SEMANTIC_TODO, parse_semantic(code, out))))
+    periodic = periodic_rows(root)
+    if periodic:
+        sections.append(("주기 작업", todo(True, PERIODIC_TODO, periodic)))
     setup = setup_lines(root)
     sections.append(("환경 갱신", todo(setup[0].startswith("미적용"), SETUP_TODO, setup)))
     pending = pending_references(root)
@@ -972,9 +1026,9 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
         for name, nodes, remote_failed in branches or []:
             branch_lines.append(f"- {name}")
             if remote_failed:
-                branch_lines.append(f"  - 수집 실패: git diff origin/main...{name} -- {TASK_TREE_REL}. 아래 노드는 로컬 main 기준이다")
+                branch_lines.append(f"  - 수집 실패: git diff origin/main...{name.split(', ')[0]} -- {TASK_TREE_REL}. 아래 노드는 로컬 main 기준이다")
             if nodes is None:
-                branch_lines.append(f"  - 수집 실패: git diff main...{name} -- {TASK_TREE_REL}")
+                branch_lines.append(f"  - 수집 실패: git diff main...{name.split(', ')[0]} -- {TASK_TREE_REL}")
             else:
                 branch_lines.extend(f"  - {n}" for n in nodes)
     sections.append(("main에 머지되지 않은 브랜치와 그 진행 노드", branch_lines))

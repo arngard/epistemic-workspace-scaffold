@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-11-22
+date modified: 2026-12-23
 tags: [규칙, epistemic-rules]
 ---
 
@@ -8,20 +8,24 @@ tags: [규칙, epistemic-rules]
 
 ## 세션 시작
 
-새 세션은 [session-boundaries.md](session-boundaries.md) "세션 시작"을 읽고 순서대로 밟는다. 인스턴스 고유 절차는 이 표준 절차를 완주한 뒤 이어 따른다.
+세션 시작 요약(첫 줄이 `[session-brief]`)의 "할 일"을 처리한 뒤 일을 시작한다. 요약이 컨텍스트에 없으면 루트에서 `python3 AGENTS/epistemic-rules/tools/session_brief.py .`를 실행한다(윈도우는 `python` 또는 `py`). 인스턴스 고유 절차는 그 뒤에 이어 따른다.
 
 ## 단위 작업
 
-단위 작업 시작과 종료 시 TASK_TREE를 갱신하고, main 머지는 사용자 검토를 통과한 뒤에만 한다. 흐름은 [AGENTS/epistemic-rules/unit-task-workflow.md](unit-task-workflow.md), PR 조립은 [AGENTS/epistemic-rules/pr-workflow.md](pr-workflow.md).
+파일을 바꾸는 일은 unit-task-start 스킬로 시작하고 unit-task-finish 스킬로 마친다 (ref: [unit-task-workflow.md](unit-task-workflow.md)).
+
+- 의미가 나뉘는 일 하나가 끝날 때와 대화 주제가 바뀔 때, 묻지 않고 그 일의 변경만 작업 브랜치에 커밋하고 푸시한다.
+- 멈추고 묻는 자리는 되돌리기 어려운 일, 공유 기준선에 반영하는 일과 사용자 결정 영역, 비공개 정보가 공개 쪽으로 넘어가는 일이다. 그 밖에는 하위 작업의 경계에서 재승인이나 중간 보고로 멈추지 않고 이어서 마친 뒤 한 번에 보고한다.
+- 일하다 드러난 문제와 검토 지적은, 남기면 작업 목표가 덜 이뤄지거나 산출물에 결함이 남는 것이면 이 작업에 든다. 고치거나, 근거를 적어 하지 않기로 하거나, 의미상 다른 일이면 작업 트리에 등재한다. 나중으로 미루는 처분은 없다 (ref: [stopping-points.md](unit-task-workflow/stopping-points.md)).
+- 작업에서 얻은 규칙, 사실, 교훈은 도구의 기억 기능에만 두지 않고 워크스페이스 문서에 적는다. 둘이 어긋나면 문서를 따른다 (ref: [tool-environment.md](tool-environment.md) "도구의 기억 기능").
+- 여러 건을 차례로 처리하는 작업은 규모나 컨텍스트 한계를 이유로 범위를 줄이거나 세션 분할을 제안하지 않는다.
 
 ## 작업 수행 원칙
 
-넘겨짚지 않기, 단순함 우선, 목표에 걸린 것만 빠짐없이 바꾸기, 목표 주도, 기억보다 실제 상태. 전체 SSOT(single source of truth; 단일 진실 공급원)는 [AGENTS/epistemic-rules/working-principles.md](working-principles.md), 코드 작업에는 [implementation/AGENTS/epistemic-rules/coding-guidelines.md](../../implementation/AGENTS/epistemic-rules/coding-guidelines.md)가 추가 적용된다.
+판단이 갈리면 [working-principles.md](working-principles.md)의 해당 절을 읽는다. 어느 폴더의 코드든 고칠 때는 [코딩 지침](../../implementation/AGENTS/epistemic-rules/coding-guidelines.md)을 더한다.
 
-## 문서 변경
-
-문서는 [AGENTS/epistemic-rules/document-authoring.md](document-authoring.md), 규범과 절차는 [AGENTS/epistemic-rules/norm-authoring.md](norm-authoring.md)의 순서를 따른다. 관심사의 규약 문서를 먼저 갱신하고 상호 참조(cross-reference)의 정합성을 확인한다. 폴더나 절차를 신설하면 디스크립터와 첫 실체 1건을 같은 단위 작업에 동반하고, 이동, 리네임은 연쇄 갱신한다([move-cascade.md](folder-structure/move-cascade.md)). 날짜 프리픽스 문서는 수정 전 종결(`date closed`) 여부를 확인한다. 모듈, 의존성, 도메인의 운영 절차 변경은 [epistemic-structure/specification/AGENTS/epistemic-rules.md](../../epistemic-structure/specification/AGENTS/epistemic-rules.md). 규칙은 AGENTS 계열에만 적고 도구별 진입점 파일(`CLAUDE.md` 등)에는 적지 않는다 (see: [tool-environment.md](tool-environment.md)).
-
-## 하위 프로젝트 편집
-
-`implementation/` 하위 프로젝트(서브모듈 포함) 편집 시 그 자체 지침을 따르고, 가로지르는 규칙(정보 경계, 브랜치와 PR 흐름, 공개/비공개 경계)을 지킨다. 구조는 [AGENTS/epistemic-rules/workspace-and-project-structure.md](workspace-and-project-structure.md).
+- 넘겨짚지 않는다: 목표나 전제가 불확실하면 묻고, 목표 안의 모호한 판정은 근거와 함께 작업 트리나 커밋에 적고 진행한다. 사용자 결정 영역은 보류로 적어 묻고, 기다리는 동안 그 결정과 상관없는 일을 계속한다. 물을 때는 원인과 권하는 방향을 먼저, 선택지를 뒤에 둔다. 해석이 갈리면 갈래를 보이고, 더 단순한 방법, 근거 있는 반대 의견, 부정확한 용어와 전제를 말한다. 감사가 낸 분명한 위반은 묻지 않고 고친다. 사용자가 밝힌 원칙은 같은 원칙이 걸리는 다른 항목에도 적용하고, 보류를 폐기로 보지 않는다.
+- 단순함 우선: 목표에 필요한 만큼만 만든다. 요청 없는 기능, 재편, 결론을 바꾸지 않는 검증을 얹지 않는다.
+- 목표에 걸린 것만 빠짐없이 바꾼다: 인접한 것을 덤으로 고치지 않는다. 기존 구조에 맞추되, 예외 분기나 우회를 덧대야 하면 구조를 고친다.
+- 목표 주도: 무엇을 확인하면 끝인지 먼저 정하고, 실패가 일어난 그 환경에서 확인한 뒤에만 완료로 적는다. 확인하지 못했으면 "확인 대기"로 둔다.
+- 기억보다 실제 상태: 파일, 설정, 외부 시스템의 상태를 기억으로 단언하지 않고, 시간이 지났거나 다른 주체가 손댔을 수 있으면 다시 확인한다.

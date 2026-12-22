@@ -617,6 +617,18 @@ class FixTest(RepoTest):
         self.commit()
         self.assertEqual(self.show(rule), FM + "더함\n")
 
+    def test_shipped_worklog_dates(self):
+        tree, status = "worklog/TASK_TREE.md", "worklog/STATUS.md"
+        self.write(status, FM + "| 형식 감사 | (아직 없음) |\n")
+        self.write(tree, FM + "출고본\n")
+        self.commit()
+        self.assertEqual(self.show(tree), FM + "출고본\n")
+        self.write(status, FM + "| 형식 감사 | 2026-01-02 03:04:05 |\n")
+        self.write(tree, FM + "작업\n")
+        self.commit()
+        for rel in (tree, status):
+            self.assertNotIn("modified: 2026-01-01", self.show(rel), rel)
+
     def test_amend_and_rebase(self):
         self.write("a.md", FM + "작업\n")
         self.commit()

@@ -64,6 +64,8 @@ LOOSE_NODE_RE = re.compile(r"^\s*[-*+]\s*\[.?\](?!\()")
 ATTR_RE = re.compile(r"^( *)- (.*?)\s*$")
 BRANCH_ATTR_RE = re.compile(r"^브랜치\s*:\s*`?([^\s`]+)")
 MAX_LISTED = 20
+# hooks/pre-commit이 형식 감사나 main 머지 검사에 걸린 머지를 막을 때 내는 문구.
+AUDIT_BLOCK = "main 머지 커밋을 막는다"
 
 
 class Stop(Exception):
@@ -473,6 +475,7 @@ def merge(args) -> None:
     ref = f"refs/heads/{args.branch}"
     again = "그 뒤 같은 명령을 다시 실행한다"
     at_main = f'git -C "{main.as_posix()}"'
+    undo = f"{at_main} merge --abort로 머지를 거두고 작업 브랜치에서 고쳐 커밋한다. {again}."
     if not args.summary.strip() or "\n" in args.summary:
         raise Stop("--summary는 비지 않은 한 줄로 적는다.")
     if ref == LOCAL_MAIN or not rev(main, ref):
@@ -483,7 +486,10 @@ def merge(args) -> None:
         require_outside(path, main)
         require_saved(path)
     if rev(main, "MERGE_HEAD"):
-        raise Stop(f"main에 끝나지 않은 머지가 있다. 충돌을 풀고 다음을 실행한다. {again}: {at_main} commit --no-edit")
+        if act(main, "diff", "--name-only", "--diff-filter=U"):
+            raise Stop(f"main에 끝나지 않은 머지가 있다. 충돌을 풀고 다음을 실행한다. {again}: {at_main} commit --no-edit")
+        raise Stop(f"main에 끝나지 않은 머지가 있다. 형식 감사나 main 머지 검사에 걸렸던 것이면 {undo}\n"
+                   f"충돌을 다 풀었거나 색인이 낡아 멈췄던 것이면 다음을 실행한다. {again}: {at_main} commit --no-edit")
     origin = has_origin(main)
     if origin:
         act(main, "fetch", "-q", "origin")
@@ -504,6 +510,10 @@ def merge(args) -> None:
         try:
             act(main, "merge", "-q", "--no-ff", "--no-edit", "-m", message, ref)
         except Stop as exc:
+            if AUDIT_BLOCK in str(exc):
+                # git은 막힌 머지에 git commit으로 마치라고 덧붙이지만 그 커밋도 같은 감사에 막힌다.
+                kept = [line for line in str(exc).splitlines()[1:] if "'git commit'" not in line]
+                raise Stop("\n".join(["형식 감사나 main 머지 검사가 머지를 막았다.", *kept, undo]))
             raise Stop(f"{exc}\n머지를 마치려면 {at_main} commit --no-edit, 거두려면 {at_main} merge --abort를 실행한다. {again}.")
     if origin:
         act(main, "push", "-q", "origin", f"{LOCAL_MAIN}:{LOCAL_MAIN}")

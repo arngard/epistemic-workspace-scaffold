@@ -77,8 +77,8 @@ def git(root: Path, *args: str) -> tuple[int, str]:
     return proc.returncode, proc.stdout.strip()
 
 
-def find_row(path: Path, label: "str | None" = None) -> "list[str] | None":
-    """이름 칸에 AUDIT_ROW_KEY를 담은 첫 표 행의 칸 목록(앞뒤 공백 제거). 없으면 None.
+def table_rows(path: Path, label: "str | None" = None):
+    """표 행마다 칸 목록(앞뒤 공백 제거)을 차례로 낸다. 머리와 구분선도 낸다. 파일이 없으면 내지 않는다.
 
     코드 펜스 안의 줄은 건너뛴다. 펜스는 줄 머리(앞 공백 제외)가 같은 문자(백틱이나
     ~)의 연속 셋 이상인 줄로 열고, 같은 문자가 열 때 이상으로 이어지고 그 뒤에
@@ -87,7 +87,7 @@ def find_row(path: Path, label: "str | None" = None) -> "list[str] | None":
     넣을 파일 이름, 없으면 path).
     """
     if not path.is_file():
-        return None
+        return
     fence = None  # (문자, 연 길이)
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         # 4칸 이상 들여 쓴 줄도 펜스로 본다. 목록 항목 안에 중첩한 펜스를 놓치지 않으려는 의도다.
@@ -105,12 +105,14 @@ def find_row(path: Path, label: "str | None" = None) -> "list[str] | None":
             continue
         if not head.startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if AUDIT_ROW_KEY in cells[0]:
-            return cells
+        yield [c.strip() for c in line.strip().strip("|").split("|")]
     if fence is not None:
         raise ValueError(f"코드 펜스가 닫히지 않아 행을 읽을 수 없음 - {label or path.as_posix()}")
-    return None
+
+
+def find_row(path: Path, label: "str | None" = None) -> "list[str] | None":
+    """이름 칸에 AUDIT_ROW_KEY를 담은 첫 표 행의 칸 목록. 없으면 None. 펜스 처리는 table_rows와 같다."""
+    return next((cells for cells in table_rows(path, label) if AUDIT_ROW_KEY in cells[0]), None)
 
 
 def parse_last_run(root: Path) -> "datetime | None":

@@ -1,16 +1,16 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-08
+date modified: 2026-12-23
 tags: [agents, 도구, 환경, IDE, epistemic-rules]
 ---
 
 # 도구/환경 정보
 
-감사 스크립트의 구성, 실행, 시험은 [tools.md](tools.md)가 안내한다.
+AI 도구마다 다른 자동 참조, 스킬, 서브에이전트, 훅을 이 워크스페이스에 맞추는 규약. 상류 스크립트의 목록과 명령은 [tools.md](tools.md)가 안내한다.
 
 ## 도구별 자동 참조 파일
 
-각 AI 도구는 고유 경로의 파일을 자동으로 참조한다. 진입점 파일은 지침을 담지 않고 [AGENTS.md](../../AGENTS.md)를 가져오거나 가리킨다. 도구마다 읽는 파일과 가져오기 펼침 동작, 출처와 조회 일자, 실측 동작, 재확인 조건은 [entry-files.md](tool-environment/entry-files.md)에 있다. 진입점 파일을 만들거나 고칠 때, 도구를 더할 때, 도구가 그 표와 다르게 읽는다고 의심될 때 읽고, 표와 다른 동작을 실측하면 공식 문서를 다시 조회해 표를 고친다.
+각 AI 도구는 고유 경로의 파일을 자동으로 참조한다. 진입점 파일은 지침을 담지 않고 [AGENTS.md](../../AGENTS.md)를 가져오거나 가리킨다. 도구마다 읽는 파일과 가져오기 펼침 동작, 출처와 조회 일자, 실측 동작, 재확인 조건은 [entry-files.md](tool-environment/entry-files.md)에 있다. 진입점 파일을 만들거나 고칠 때, 도구를 더할 때, 도구가 그 표와 다르게 읽는다고 의심될 때 읽는다.
 
 ## 도구의 기억 기능
 
@@ -27,12 +27,21 @@ tags: [agents, 도구, 환경, IDE, epistemic-rules]
 
 ## 도구 래퍼(절차 스킬, 서브에이전트)
 
-`.claude/skills/` 하위의 각 SKILL.md(ingest, unit-task-start, unit-task-finish, pr-create, pr-respond, document-authoring, norm-authoring, workspace-setup, workflow-wrapping)는 Claude Code가 절차 문서를 해당 시점에 로드하는 얇은 래퍼(thin wrapper)다. 절차 내용을 복사하지 않고 트리거 조건과 SSOT(single source of truth; 단일 진실 공급원) 링크만 담는다. 복사하면 SSOT를 위배하고 사본이 원본과 어긋난다.
+실행 단계의 정본은 스킬이고, 뜻과 근거, 예외, 판정 기준의 정본은 규범 문서다. 같은 단계를 두 곳에 적지 않는다. 적으면 한쪽이 바뀔 때 어긋난다.
 
-`.agents/skills/`는 Codex가 레포 범위 스킬로 읽는 폴더다 (ref: [Codex build skills](https://learn.chatgpt.com/docs/build-skills), 조회 2026-11-26). 여기에는 `.claude/skills/`와 같은 이름의 폴더에 같은 SKILL.md를 둔다. 두 폴더의 SKILL.md는 같은 커밋에서 함께 고친다. 형식 감사가 `.claude/skills/`의 SKILL.md마다 `.agents/skills/`에 같은 내용의 사본이 있는지 확인하며, `.agents/skills/`에만 둔 Codex 전용 스킬은 허용한다. 이 두 스킬 폴더를 읽지 않는 도구의 사용자는 SSOT 절차 문서를 직접 읽으면 같은 효과를 얻는다.
-
-`.claude/agents/` 하위의 Claude Code 서브에이전트 정의도 얇은 래퍼 원칙을 따른다. 역할 정의 원본(상류 역할은 [agent-roles.md](agent-roles.md)가 링크하는 역할별 문서, 인스턴스 역할은 루트 `AGENTS.md`가 링크하는 낱개 문서)을 읽고 따르라는 지시, 도구별 제한, 호출 판단용 역할 요약(description)만 담고, 점검 항목이나 절차를 옮겨 적지 않는다 - 옮겨 적은 사본은 원본이 바뀔 때 어긋나며, 실제로 실행되는 것은 사본이다.
+- 스킬에는 짧은 실행 단계와 칠 명령을 직접 담는다. 규범 문서는 "막히거나 예외일 때" 여는 링크로 끝에 두고 절 이름으로 가리킨다. 늘 열게 하는 문서를 두지 않는다. 늘 필요한 내용이면 스킬에 담는다. 판정이 규범의 정의 자체를 대조하는 단계(범주 판별, 규범 문장의 감사 등)는 그 절을 열게 해도 된다.
+- 스킬의 `description`은 스킬 목록을 자동으로 받는 도구에서 늘 적재된다. 부를 시점만 정확하고 짧게 적는다.
+- 원본은 `.claude/skills/<이름>/SKILL.md`다. `.agents/skills/`는 레포 범위 스킬을 그 폴더에서 읽는 도구(Codex 등, ref: [Codex build skills](https://learn.chatgpt.com/docs/build-skills), 조회 2026-11-26)를 위한 사본이고 커밋 전 훅이 맞춘다. 사본을 직접 고치지 않는다. 한 도구에만 쓰는 스킬은 `.agents/skills/`에만 두어도 된다.
+- 스킬 목록을 자동으로 받지 못하는 도구는 [when-to-read.md](when-to-read.md)에서 해당하는 스킬 파일을 찾아 연다.
+- 서브에이전트 정의는 `.claude/agents/<이름>.md`에 두고 같은 기준을 따른다. 작업자의 순서, 보고 형식, 도구 제한, 호출 판단용 `description`을 담고, 판정의 기준과 예외는 역할 문서([agent-roles.md](agent-roles.md)가 링크하는 문서, 인스턴스 역할은 루트 `AGENTS.md`가 링크하는 낱개 문서)에 둔다. 그 폴더를 읽지 못하는 도구에서는 정의의 본문을 작업자의 지시로 준다.
 
 ## 세션 시작 훅
 
-세션 시작 요약([session-brief-extensions.md](session-brief-extensions.md) "실행과 출력")은 도구의 세션 시작 훅이 실행하게 한다. 규범이 실행을 요구하는 문장보다 훅이 확실하게 지켜진다. 훅 설정에는 스크립트를 부르는 명령만 두고 절차 내용은 적지 않는다 - 절차의 SSOT는 [session-boundaries.md](session-boundaries.md) "세션 시작"이고, 요약 머리말이 그 절을 가리킨다. 훅이 없는 도구에서는 그 절의 문장대로 모델이 스크립트를 직접 실행한다. 도구마다 훅을 거는 자리, 실행 조건, 주입 길이, 셸과 제한 시간, 인스턴스가 고칠 수 있는 인자는 [session-start-hook.md](tool-environment/session-start-hook.md)에 있고, 훅 명령이나 훅 인자, 요약 출력 형식을 고칠 때 읽는다.
+세션 시작 요약([session-brief-extensions.md](session-brief-extensions.md) "실행과 출력")은 도구의 세션 시작 훅이 실행한다. 훅 설정에는 스크립트를 부르는 명령만 두고 절차는 적지 않는다. 훅이 없는 도구에서는 [session-boundaries.md](session-boundaries.md) "세션 시작"대로 모델이 직접 실행한다. 도구마다 훅을 거는 자리, 실행 조건, 셸과 제한 시간, 인스턴스가 고칠 수 있는 인자는 [session-start-hook.md](tool-environment/session-start-hook.md)에 있고, 훅 명령이나 인자, 요약 출력 형식을 고칠 때 읽는다.
+
+## 응답 종료 훅
+
+작업 브랜치에 커밋하지 않았거나 푸시하지 않은 것이 남은 채 응답이 끝나면 [agent_hook.py](tools/agent_hook.py) `stop`이 모델 문맥에 한 줄을 넣는다. 응답을 막지 않고, 같은 상태로는 다시 알리지 않는다. 커밋과 푸시를 강제하지 않는 것은 응답이 끝나지 않고 되풀이될 수 있기 때문이다.
+
+- Claude Code에서는 루트 `.claude/settings.json`의 `Stop` 훅이 부른다 (ref: [Claude Code hooks](https://code.claude.com/docs/en/hooks), 조회 2026-12-22). 다른 도구의 지원 여부는 확인하지 않았다. 훅이 없는 도구에서는 의미가 나뉘는 일이 끝날 때마다 모델이 스스로 커밋하고 푸시한다.
+- 훅은 사건을 표준 입력의 JSON으로 받는다. 명령에서 스크립트보다 먼저 도는 것(Python 버전 확인 등)에는 `</dev/null`을 붙여 입력을 먹지 않게 한다. 스크립트나 Python이 없으면 아무것도 내지 않고 0으로 끝낸다. 0이 아닌 코드 가운데 2는 응답을 막는 뜻이다.

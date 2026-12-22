@@ -22,8 +22,9 @@
         설정이 없으면 알린다.
     pre-commit  바뀐 문서의 date modified를 KST 오늘로 올리고, .claude/skills의 SKILL.md를
         .agents/skills에 맞춰 스테이지에 더한다. 새로 더한 문서, 태그나 date modified만
-        바뀐 문서, reference/, 동결 문서(date closed), 상류 묶음, 스테이지와 작업 트리가
-        다른 파일은 고치지 않는다. 경로를 지정한 커밋(git commit -- <경로>)은 훅이 더한
+        바뀐 문서, reference/, 동결 문서(date closed), 상류 묶음, 출고 상태의 TASK_TREE.md와
+        STATUS.md(STATUS에 수행 시각이 하나도 없음), 스테이지와 작업 트리가 다른 파일은 고치지
+        않는다. 경로를 지정한 커밋(git commit -- <경로>)은 훅이 더한
         것이 본 색인에 남지 않아 고치지 않고 알린다. 머지 커밋과 첫 커밋에서는 돌지
         않는다. 동결 문서의 변경과 완료 마크 없이 지운 작업 노드를 알린다.
     pre-merge-commit, pre-commit  main에 머지하는 브랜치의 첫 커밋이 작업 트리를 바꾸지
@@ -64,7 +65,7 @@ from _audit_core import (
 from _tags_core import TagFormatError, find_tags_block
 from audit_structure import CLAUDE_SKILLS, CODEX_SKILLS, SKILL_FILE
 from build_index import _git
-from check_semantic_audit import KST
+from check_semantic_audit import KST, STATUS_REL, TIMESTAMP_RE
 from retag import _under, _write_atomic
 from session_brief import TASK_TREE_REL, task_nodes
 
@@ -279,7 +280,8 @@ def check_main_commit(event: str, root: Path, args: "list[str]") -> None:
     message = Path(args[0]).read_text(encoding="utf-8", errors="replace")
     if not direct_commit_allowed(
             load_config(root)["main_commit_exceptions"], author, message, changed):
-        raise Blocked("main에는 머지 커밋만 만든다. 작업 브랜치에서 커밋한 뒤 머지한다.",
+        raise Blocked("main에는 머지 커밋만 만든다. 작업 브랜치에서 커밋한 뒤 머지한다. 작업 트리에 없는 노드면 "
+                      "--new를 붙이고, 지금의 변경은 git-hooks.md \"막혔을 때\"의 명령으로 새 워크트리에 옮긴다.",
                       tool_command(root, 'start <type> <설명> --node "<노드 제목>"'))
 
 
@@ -464,9 +466,13 @@ def raise_dates(root: Path, fixable) -> "tuple[list[str], list[str]]":
     """date modified를 오늘로 올린다. (고친 경로, 올려야 하나 고치지 못한 경로)."""
     today = datetime.now(KST).date().isoformat()
     fixed, left = [], []
+    # 출고 상태에서 날짜를 바꾸면 자손이 상류를 받을 때마다 충돌한다.
+    status = git(root, "cat-file", "blob", ":" + STATUS_REL.as_posix(), ok=(0, 128))
+    shipped = ((TASK_TREE_REL, STATUS_REL.as_posix())
+               if status and not TIMESTAMP_RE.search(status.decode(*_ENC)) else ())
     for c, old, new in changed_docs(root):
         m = DATE_RE.search(front_matter(new))
-        if not m or m.group(1) >= today or is_bundle_path(root, root / c.path):
+        if not m or m.group(1) >= today or is_bundle_path(root, root / c.path) or c.path in shipped:
             continue
         if CLOSED_RE.search(front_matter(old)) or CLOSED_RE.search(front_matter(new)):
             continue
@@ -548,7 +554,8 @@ def notice_docs(event: str, root: Path, args: "list[str]") -> None:
     frozen = [c.old_path for c, old, _ in docs if CLOSED_RE.search(front_matter(old))]
     if frozen:
         notice(event, "동결 문서(date closed)를 바꿨다. 의미 내용을 바꾸는 변경이면 거두고 "
-               "새 날짜의 새 문서로 쓴다.", frozen)
+               "새 날짜의 새 문서로 쓴다. 허용된 편집은 document-temporality.md "
+               "\"날짜 프리픽스의 의미와 종결 신호\"에 있다.", frozen)
     for c, old, new in docs:
         if c.old_path != TASK_TREE_REL:
             continue

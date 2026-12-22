@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -103,6 +104,31 @@ class StopTest(unittest.TestCase):
         out, err = self.run_hook(b"", args=())
         self.assertEqual(out, "")
         self.assertIn(b"agent_hook.py stop", err)
+
+    def test_shipped_stop_command(self):
+        """출고 .claude/settings.json의 Stop 명령: 입력이 스크립트까지 닿고, 스크립트나 Python이 없으면 조용하다."""
+        bash = shutil.which("bash")
+        if not bash or bash.lower().endswith("system32\\bash.exe"):
+            self.skipTest("Git Bash가 필요하다")
+        settings = json.loads((HOOK.parents[3] / ".claude/settings.json").read_text(encoding="utf-8"))
+        command = settings["hooks"]["Stop"][0]["hooks"][0]["command"]
+        tools = {os.path.dirname(shutil.which(n)) for n in ("bash", "git")}
+        (self.root / "a.md").write_text("가", encoding="utf-8")
+
+        def run(*path):
+            env = dict(self.env, CLAUDE_PROJECT_DIR=str(self.root), PATH=os.pathsep.join([*path, *sorted(tools)]))
+            proc = subprocess.run([bash, "-c", command], input=json.dumps({"cwd": str(self.root)}).encode("utf-8"),
+                                  env=env, cwd=self.base, capture_output=True)
+            self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+            return proc.stdout
+
+        python = os.path.dirname(sys.executable)
+        self.assertEqual(run(python), b"")
+        shutil.copytree(HOOK.parent, self.root / "AGENTS/epistemic-rules/tools",
+                        ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        if not any(shutil.which(n, path=os.pathsep.join(tools)) for n in ("python3", "python", "py")):
+            self.assertEqual(run(), b"")
+        self.assertEqual(json.loads(run(python))["hookSpecificOutput"]["hookEventName"], "Stop")
 
 
 if __name__ == "__main__":

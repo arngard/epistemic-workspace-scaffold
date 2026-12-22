@@ -21,6 +21,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; d=\"$(git -C \"$d\" rev-parse --show-toplevel 2>/dev/null || printf '%s' \"$d\")\"; s=\"$d/AGENTS/epistemic-rules/tools/agent_hook.py\"; [ -f \"$s\" ] || exit 0; for c in python3 python 'py -3'; do if $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then exec $c -B \"$s\" stop; fi; done; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

@@ -178,7 +178,7 @@ def check_section_refs(root: Path) -> list[Finding]:
     return out
 
 
-# 참조 표지 검사 (see: writing-style.md "참조 표지").
+# 참조 표지 검사 (see: writing-style/reference-markers.md).
 # 표지는 줄 머리(목록 기호, 인용 기호, 각주 정의 뒤)나 여는 괄호 바로 뒤에 올
 # 때만 표지로 본다 - 산문 한가운데의 "see:" 같은 문자열은 표지가 아니다.
 OLD_MARKER_RE = re.compile(r"(?<![\w.])(cf|ref)\.(?=\s)")

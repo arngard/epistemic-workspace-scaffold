@@ -184,6 +184,11 @@ class RecentMergesTest(TempRepo):
         with mock.patch.object(session_brief, "main_doc_summaries", return_value=None):
             self.assertIsNone(recent_merges(self.root, 1))
 
+    def test_skill_files_left_out(self):
+        self.merge_branch("docs/x", {"a.md": "# 문서\n", ".claude/skills/s/SKILL.md": "# 스킬\n",
+                                     ".agents/skills/s/SKILL.md": "# 스킬\n"}, "Merge x")
+        self.assertEqual([rel for rel, _ in recent_merges(self.root, 1)[0][2]], ["a.md"])
+
     def test_docs_per_merge_capped(self):
         docs = [(f"d{i}.md", "s") for i in range(MAX_DOCS_PER_MERGE + 3)]
         lines = merge_lines([("abc1234", "Merge big", docs)])
@@ -200,6 +205,16 @@ class UnmergedBranchesTest(TempRepo):
         git(self.root, "checkout", "-q", "main")
         self.assertEqual(unmerged_branches(self.root), [("feature/y", ["- [/] 진행 중인 일"], False)])
         self.assertEqual(origin_main_state(self.root), (None, 0))
+
+    def test_finished_branch_marked_and_same_tip_joined(self):
+        git(self.root, "checkout", "-q", "-b", "docs/x")
+        for subject in ("작업 착수: 일", "작업 트리 정리: 일", "감사 기록"):
+            git(self.root, "commit", "-q", "--allow-empty", "-m", subject)
+        git(self.root, "update-ref", "refs/remotes/origin/docs/x", "docs/x")
+        note = session_brief.FINISHED_NOTE
+        self.assertEqual(unmerged_branches(self.root), [("docs/x, origin/docs/x", [note], False)])
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "작업 착수: 다음 일")
+        self.assertEqual(unmerged_branches(self.root), [("docs/x", [], False), ("origin/docs/x", [note], False)])
 
     def test_origin_main_prefix_ref_not_taken_as_origin_main(self):
         git(self.root, "update-ref", "refs/remotes/origin/main/x", "main")
@@ -919,6 +934,24 @@ class TodoTest(TempRepo):
             _, text = run_main(str(self.root), "--no-audit", "--no-fetch")
         for title in ("의미 감사 트리거", "환경 갱신", "main에 머지되지 않은 브랜치와 그 진행 노드"):
             self.assertTrue(self.section(text, title)[0].startswith("할 일: "), title)
+
+
+class PeriodicTest(TempRepo):
+    ROWS = "| 이름 | 마지막 수행 |\n|---|---|\n| 형식 감사 (`audit.py`) | (아직 없음) |\n| 의미 감사 | (아직 없음) |\n"
+
+    def test_only_added_rows_with_condition(self):
+        self.write("worklog/STATUS.md", self.ROWS)
+        self.assertEqual(session_brief.periodic_rows(self.root), [])
+        self.assertNotIn("## 주기 작업", run_main(str(self.root), "--no-audit", "--no-fetch")[1])
+        self.write("worklog/STATUS.md", self.ROWS + "| 링크 점검 | 2026-01-02 03:04:05 |\n| 본체 의미 감사 | (아직 없음) |\n")
+        self.write("worklog/AGENTS.md", "| 이름 | 주기/트리거 |\n|---|---|\n| 링크 점검 | 매주 |\n")
+        self.assertEqual(session_brief.periodic_rows(self.root), [
+            "- 링크 점검: 마지막 수행 2026-01-02 03:04:05, 주기 매주",
+            "- 본체 의미 감사: 마지막 수행 (아직 없음), 주기 (적힌 곳 없음)"])
+        text = run_main(str(self.root), "--no-audit", "--no-fetch")[1]
+        self.assertIn("## 주기 작업\n할 일: ", text)
+        self.write("worklog/AGENTS.md", "```\n")
+        self.assertIn("수집 실패", session_brief.periodic_rows(self.root)[0])
 
 
 class SetupSectionTest(TempRepo):

@@ -298,6 +298,18 @@ class MergeTest(Base):
         self.assertIn("감사 완료", self.err)  # 훅이 실제로 돌았다
         self.assertNotIn("알림", self.err)
         self.assertEqual(self.branches(), ["main", "남은-것"])
+        # 감사에 걸린 머지는 거두고 고치라고만 안내한다.
+        branch, path = self.start("bad", "다음 작업")
+        self.write("위반.md", "front matter가 없다\n", path)
+        self.commit("위반", path)
+        self.run_tool("finish", cwd=path)
+        err = self.run_tool("merge", branch, "--summary", "요약", code=1)
+        self.assertIn("merge --abort로 머지를 거두고", err)
+        self.assertNotIn("git commit", err)
+        self.assertNotIn("commit --no-edit", err)
+        self.assertIn("형식 감사나 main 머지 검사", self.run_tool("merge", branch, "--summary", "요약", code=1))
+        self.git(self.root, "merge", "--abort")
+        self.assertEqual(self.git(self.root, "status", "--porcelain"), "")
 
     def test_inside_worktree_stops_first(self):
         branch, path = self.finished()

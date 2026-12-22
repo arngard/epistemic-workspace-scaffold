@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-19
+date modified: 2026-12-23
 tags: [knowledge, epistemic-rules]
 ---
 
@@ -8,7 +8,7 @@ tags: [knowledge, epistemic-rules]
 
 ## 정의
 
-우리의 결정이나 희망이 아니라 조사, 관찰, 시험으로 확인한 사실과 그 기록. 외부 환경 정보, 벤치마크 분석, 우리가 만든 것을 시험하거나 관찰한 결과가 든다. 질문 형태는 "세상이 어떠한가"다. 그 시점의 기록은 날짜 프리픽스 히스토리 문서로 두며, 범주 사이 링크의 순서에서 증거로 맨 앞에 선다(ref: [category-links.md](../../AGENTS/epistemic-rules/category-links.md)). 시험을 어떻게 할지 정한 실험 설계는 [specification/](../../specification/AGENTS.md)에 둔다. 우리의 결정과 그 근거는 [strategy/](../../strategy/AGENTS.md)에, 적용 중인 명세는 [specification/](../../specification/AGENTS.md)에 둔다.
+우리의 결정이나 희망이 아니라 조사, 관찰, 시험으로 확인한 사실과 그 기록. 외부 환경 정보, 벤치마크 분석, 우리가 만든 것을 시험하거나 관찰한 결과가 든다. 질문 형태는 "세상이 어떠한가"다. 그 시점의 기록은 날짜 프리픽스 히스토리 문서로 두며, 범주 사이 링크의 순서에서 증거로 맨 앞에 선다. 시험을 어떻게 할지 정한 실험 설계는 [specification/](../../specification/AGENTS.md)에 둔다.
 
 ## 작성 스타일
 
