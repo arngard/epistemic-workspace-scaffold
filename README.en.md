@@ -41,7 +41,7 @@ For the rationale, see [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENT
 
 There are two ways to obtain the scaffold.
 
-- Staying connected to upstream: receive the scaffold history through a GitHub fork or a clone, and connect the original as the `upstream` remote. For a clone, run `git remote rename origin upstream` and add your own repository as `origin`. For a fork, add `git remote add upstream https://github.com/arngard/epistemic-workspace-scaffold.git`. Pull upstream improvements with `git fetch upstream && git merge upstream/main`.
+- Staying connected to upstream: receive the scaffold history through a GitHub fork or a clone, and connect the original as the `upstream` remote. For a clone, run `git remote rename origin upstream` and add your own repository as `origin`. For a fork, add `git remote add upstream https://github.com/arngard/epistemic-workspace-scaffold.git`. To take in upstream improvements, ask your AI agent to absorb upstream. It merges `upstream/main` on a work branch and reconciles your own documents with the changes (see [upstream-absorb](.claude/skills/upstream-absorb/SKILL.md), Korean).
 - Without history: create a repository from the GitHub template, or copy the files into an existing project. Without the scaffold history, you cannot merge upstream improvements.
 
 If you received the scaffold history, the `upstream` connection is not optional; it is the starting state. Audits use it to tell upstream commits from your own. Record the chosen approach and its rationale as a decision document.

@@ -101,13 +101,13 @@ class NormsDirTest(unittest.TestCase):
         self.assertIn("reference/AGENTS/epistemic-rules.md", [f.path for f in check_front_matter(self.root)])
 
     def test_status_two_columns_clean(self):
-        self.write("worklog/STATUS.md", FM + "\n| 이름 | 마지막 수행 |\n|---|---|\n| 형식 감사 | 1990-01-01 00:00:00 |\n")
+        self.write("worklog/STATUS.md", FM + "\n| 이름 | 마지막 수행 |\n|---|---|\n| 링크 점검 | 1990-01-01 00:00:00 |\n")
         self.assertEqual(check_status_schema(self.root), [])
 
     def test_status_legacy_columns_warn(self):
         self.write(
             "worklog/STATUS.md",
-            FM + "\n| 이름 | 마지막 수행 | 주기/트리거 |\n|---|---|---|\n| 형식 감사 | 1990-01-01 00:00:00 | 새 세션 |\n",
+            FM + "\n| 이름 | 마지막 수행 | 주기/트리거 |\n|---|---|---|\n| 링크 점검 | 1990-01-01 00:00:00 | 새 세션 |\n",
         )
         found = check_status_schema(self.root)
         self.assertTrue(found)

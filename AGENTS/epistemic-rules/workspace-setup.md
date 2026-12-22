@@ -11,7 +11,7 @@ description: 워크스페이스가 기대는 환경(클론 설정, 실행 환경
 
 ## 설치 명세
 
-- 자리: 스캐폴드 공통 항목은 [tools/setup-items.json](tools/setup-items.json), 자손 항목은 레포 루트의 `AGENTS/setup/*.json`이다. 상류는 `AGENTS/setup/`을 출고하지 않으므로 상류 머지가 건드리지 않는다.
+- 자리: 스캐폴드 공통 항목은 [tools/setup-items.json](tools/setup-items.json), 자손 항목은 레포(레포지토리) 루트의 `AGENTS/setup/*.json`이다. 상류는 `AGENTS/setup/`을 출고하지 않으므로 상류 머지가 건드리지 않는다.
 - 형식: 항목 배열의 JSON이다. 키와 유형, 자리 표시의 세부는 [tools/_setup_core.py](tools/_setup_core.py) docstring이 정본이다. 유형은 그 클론의 git 설정(`git-config`)과 명령의 실행 가능 여부(`require-command`)다.
 - 판 기준: 설치기는 명세를 main 판에서 읽는다. 작업 브랜치에서 명세를 고쳐도 main에 머지하기 전에는 갱신 알림에 나오지 않는다.
 - 범위: 이 체계는 클론 안의 설정과 실행 환경의 점검만 다룬다. 레포 밖 설치(머신 전역 설정 등)가 필요한 인스턴스는 그것을 따로 다룬다.

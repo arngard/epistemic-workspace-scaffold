@@ -158,6 +158,26 @@ def parse_condition(root: Path) -> "tuple[int, str, Path]":
     return int(threshold.group(1)), trailer.group(1), rel
 
 
+def audited_base(root: Path, trailer: str) -> "tuple[str, str]":
+    """(클린 커밋, 그 감사가 실제로 본 커밋). 클린 커밋이 없으면 둘 다 빈 문자열이다.
+
+    trailer는 줄 전체로 앵커해 찾는다. 본문에서 언급하기만 한 커밋(예: 트리거 규약을 정의하는
+    커밋)을 기준점으로 오인하지 않는다. --first-parent로 본 레포의 main 라인만 본다. 상류 머지로
+    흘러든 상류의 클린 커밋은 이 인스턴스의 기준점이 아니다.
+    클린 커밋이 머지면 감사 브랜치에서 trailer를 단 마지막 커밋을 기준으로 삼는다. 머지 커밋을
+    기준으로 삼으면 브랜치가 갈라진 뒤 main에 먼저 들어온 다른 작업이 감사한 것으로 처리된다.
+    그런 커밋이 없는 머지와 머지가 아닌 커밋은 클린 커밋 자신이 기준이다.
+    shortcut: squash 머지는 브랜치가 갈라진 자리가 이력에 없어 그런 작업을 가리지 못한다. squash를
+    머지 방식으로 받아들이면 trailer에 감사한 커밋의 해시를 함께 적는다.
+    """
+    find = ("log", "-1", "--first-parent", f"--grep=^{trailer}$", "--format=%H")
+    _, clean = git(root, *find)
+    if not clean or git(root, "rev-parse", "-q", "--verify", f"{clean}^2")[0] != 0:
+        return clean, clean
+    _, audited = git(root, *find, f"{clean}^2", "--not", f"{clean}^1", "--remotes=upstream")
+    return clean, audited or clean
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -189,20 +209,16 @@ def main() -> int:
         print(f"충족: 마지막 수행이 미수행 placeholder다 (최초 1회). (조건 출처: {source.as_posix()})")
         return MET
 
-    # trailer는 줄 전체로 앵커해 찾는다 - trailer 문구를 본문에서 언급하기만 한
-    # 커밋(예: 트리거 규약을 정의하는 커밋)을 기준점으로 오인하지 않는다.
-    # --first-parent로 본 레포 자신의 main 라인만 본다 - upstream 머지로 흘러든
-    # 상류의 클린 커밋은 이 인스턴스의 감사 기준점이 아니다.
-    _, clean = git(
-        root, "log", "-1", "--first-parent", f"--grep=^{trailer}$", "--format=%H",
-    )
+    clean, base = audited_base(root, trailer)
     if not clean:
         print(f"충족: 본 레포의 클린 커밋(trailer {trailer})이 이력에 없다 (최초 1회). (조건 출처: {source.as_posix()})")
         return MET
 
     elapsed = (datetime.now(timezone.utc) - last).total_seconds() / 3600
-    _, since = git(root, "rev-list", f"{clean}..HEAD", "--count")
+    _, since = git(root, "rev-list", f"{base}..HEAD", "--count")
     new_commits = int(since) if since.isdigit() else 0
+    if base != clean:
+        new_commits -= 1  # 감사 브랜치를 합친 클린 커밋 자신
     short = clean[:7]
     if new_commits == 0:
         print(f"미충족: 클린 커밋 {short} 이후 새 커밋이 없다. (조건 출처: {source.as_posix()})")

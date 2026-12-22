@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unicodedata
@@ -246,6 +247,46 @@ class IdentityTest(BundleCase):
         self.write("AGENTS/local.md", FM_SRC)
         cats = {f.category for f in run_audit(self.root)}
         self.assertIn("source-tag", cats)
+
+
+class ShippedToolsTest(BundleCase):
+    SKILL = ".claude/skills/a/SKILL.md"
+    AGENT = ".claude/agents/b.md"
+
+    def setUp(self):
+        super().setUp()
+        self.write(self.SKILL, "x\n")
+        self.write(self.AGENT, "x\n")
+        write_bundle_manifest(self.root, self.tools)
+
+    def test_own_skill_and_agent_allowed(self):
+        self.write(".claude/skills/mine/SKILL.md", "y\n")
+        self.write(".claude/agents/mine.md", "y\n")
+        self.write(".claude/settings.json", "{}\n")
+        self.write(".agents/skills/a/SKILL.md", "사본 차이는 항목 32가 본다\n")
+        self.assertEqual(self.identity(), [])
+
+    def test_ignored_and_dot_folder_files_not_listed(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(".gitignore", "*.local.md\n")
+        self.write(".claude/agents/b.local.md", "y\n")
+        self.write(".claude/skills/a/.cache/x.md", "y\n")
+        self.write(".claude/skills/a/asset.md", "y\n")
+        _audit_core._nested_repo_cache.clear()
+        _audit_core._ignored_cache.clear()
+        self.addCleanup(_audit_core._ignored_cache.clear)
+        listed = [line.split("  ", 1)[1] for line in render_manifest(self.root).splitlines()]
+        self.assertEqual([p for p in listed if p.startswith(".claude/")],
+                         [self.AGENT, self.SKILL, ".claude/skills/a/asset.md"])
+
+    def test_changed_or_missing_shipped_file(self):
+        self.append(self.SKILL, "고유 단계\n")
+        (self.root / self.AGENT).unlink()
+        self.assertEqual(self.paths(VIOLATION), [self.AGENT, self.SKILL])
+
+    def test_crlf_checkout_clean(self):
+        self.write_bytes(self.SKILL, b"x\r\n")
+        self.assertEqual(self.identity(), [])
 
 
 class SourceTagTest(BundleCase):

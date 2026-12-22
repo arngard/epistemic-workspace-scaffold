@@ -619,11 +619,11 @@ class FixTest(RepoTest):
 
     def test_shipped_worklog_dates(self):
         tree, status = "worklog/TASK_TREE.md", "worklog/STATUS.md"
-        self.write(status, FM + "| 형식 감사 | (아직 없음) |\n")
+        self.write(status, FM + "| 링크 점검 | (아직 없음) |\n")
         self.write(tree, FM + "출고본\n")
         self.commit()
         self.assertEqual(self.show(tree), FM + "출고본\n")
-        self.write(status, FM + "| 형식 감사 | 2026-01-02 03:04:05 |\n")
+        self.write(status, FM + "| 링크 점검 | 2026-01-02 03:04:05 |\n")
         self.write(tree, FM + "작업\n")
         self.commit()
         for rel in (tree, status):

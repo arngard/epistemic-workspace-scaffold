@@ -9,7 +9,7 @@ description: 상류 스캐폴드(upstream)의 변경을 이 워크스페이스�
 2. 기준점 적기: `git merge-base HEAD upstream/main`의 해시를 적어 둔다. 머지한 뒤에는 구할 수 없다.
 3. 착수: unit-task-start 스킬로 작업 브랜치를 만든다. 새 git 훅은 머지하는 즉시 돈다. 정해진 명령이 main에 직접 커밋하는 레포(레포지토리)면 `git show upstream/main:AGENTS/epistemic-rules/git-hooks.md`의 "자손 설정"대로 예외를 머지보다 앞선 커밋에 넣는다.
 4. 머지: `git merge --no-ff upstream/main`. 충돌은 이렇게 푼다.
-   - 상류 묶음(각 폴더 `AGENTS/`의 `epistemic-rules.md`와 `epistemic-rules/`. 루트, `epistemic-structure/`와 그 범주, `implementation/`, `reference/`, `worklog/`에 있다): 상류 판.
+   - 상류 묶음(각 폴더 `AGENTS/`의 `epistemic-rules.md`와 `epistemic-rules/`)과 상류가 출고한 스킬, 서브에이전트 정의: 상류 판. 어느 파일이 드는지는 `git show upstream/main:AGENTS/epistemic-rules/tools/bundle-manifest.sha256`에 있다. 스킬 사본(`.agents/skills/`)도 상류 판으로 맞춘다.
    - 자손이 고쳐 쓰는 파일: 자손 판으로 풀고, 상류가 새로 더한 내용이 빠지지 않았는지 `git diff <기준점> upstream/main -- <파일>`로 대조한다. 의도한 특수화만 차이로 남긴다.
    - 생성 색인: `python3 AGENTS/epistemic-rules/tools/build_index.py .`로 다시 만든다(윈도우는 `python` 또는 `py -3`).
    - 방향이 사용자가 정할 일이면 묻는다.
