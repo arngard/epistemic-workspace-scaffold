@@ -433,13 +433,14 @@ class AuditOverlapTest(TempRepo):
         (self.tools / "audit.py").write_text(body, encoding="utf-8")
 
     def test_audit_overlaps_later_steps(self):
-        # 감사 3초, 확장 1.5초, 의미 감사 판정 1.5초. 감사가 앞뒤 단계와 모두 겹쳐야 4초 안에 끝난다.
+        # 감사 3초, 확장 1.5초, 의미 감사 판정 1.5초. 감사가 앞뒤 단계와 모두 겹쳐야 5초 안에 끝난다.
+        # 한쪽과만 겹치면 4.5초에 git 호출 비용(1초 안팎)이 더해진다.
         self.fake_audit("import time\ntime.sleep(3)\nprint('감사 완료: 위반 0건, 경고 0건 (x)')\n")
         (self.tools / "check_semantic_audit.py").write_text("import time\ntime.sleep(1.5)\n" + FAKE_SEMANTIC, encoding="utf-8")
         self.write("AGENTS/session-brief/slow.py", "import time\ntime.sleep(1.5)\nprint('확장 끝')\n")
         started = time.monotonic()
         _, text = run_main(str(self.root), "--no-fetch")
-        self.assertLess(time.monotonic() - started, 4.2)
+        self.assertLess(time.monotonic() - started, 5.0)
         self.assertIn("## 의미 감사 트리거\n미충족: 시험", text)
         self.assertIn("## 형식 감사\n감사 완료: 위반 0건, 경고 0건 (x)", text)
         self.assertIn("확장 끝", text)
@@ -838,6 +839,86 @@ class TruncationNoteTest(unittest.TestCase):
         text = render([("앞 절", ["x" * 100] * 120), ("뒤 판정", ["충족"])])
         self.assertLessEqual(len(text), MAX_CHARS)
         self.assertIn("잘린 절: 뒤 판정", text)
+
+
+class TaskSectionTest(TempRepo):
+    TREE = (
+        "# 작업 트리\n\n> - [/] 안내 문구\n\n"
+        "- [/] 앞의 큰 작업\n  - [ ] 앞의 할 일\n    - 설명: 앞 설명\n"
+        "- [/] 내 작업\n  - 설명: 내 설명\n  - 브랜치: docs/x (워크트리: ../w)\n"
+        "  - [x] 끝난 단계\n  - [ ] 묶음 단계\n    - [ ] 다음 단계\n      - 설명: 다음 설명\n"
+        "```\n- [ ] 예시\n```\n"
+    )
+
+    def commit_tree(self, text):
+        self.write("worklog/TASK_TREE.md", text)
+        git(self.root, "commit", "-qam", "tree")
+
+    def test_branch_node_and_next_leaf_below_it(self):
+        git(self.root, "checkout", "-q", "-b", "docs/x")
+        self.commit_tree(self.TREE)
+        title, lines = session_brief.task_section(self.root)
+        self.assertEqual(title, "현재 작업 (브랜치: docs/x)")
+        self.assertTrue(lines[0].startswith("할 일: "))
+        self.assertEqual(lines[1:], [
+            "- [/] 내 작업 (8행)", "  - 설명: 내 설명", "이어서 할 노드:",
+            "- [ ] 내 작업 > 묶음 단계 > 다음 단계 (13행)", "  - 설명: 다음 설명",
+        ])
+
+    def test_node_added_by_branch_without_attribute(self):
+        self.commit_tree("- [/] 남의 작업\n")
+        git(self.root, "checkout", "-q", "-b", "docs/x")
+        self.assertIn("착수 노드가 작업 트리에 없다", session_brief.task_section(self.root)[1][0])
+        self.commit_tree("- [/] 남의 작업\n- [/] 새 작업\n")
+        self.assertEqual(session_brief.task_section(self.root)[1][1:],
+                         ["- [/] 새 작업 (2행)", "이어서 할 노드: 없음"])
+
+    def test_main_lists_titles_and_first_leaf(self):
+        self.commit_tree(self.TREE)
+        _, lines = session_brief.task_section(self.root)
+        self.assertEqual(lines[1:], [
+            "- [/] 앞의 큰 작업 (5행)", "- [/] 내 작업 (8행)", "이어서 할 노드:",
+            "- [ ] 앞의 큰 작업 > 앞의 할 일 (6행)", "  - 설명: 앞 설명",
+        ])
+
+    def test_capped_keeping_next_node(self):
+        self.commit_tree("".join(f"- [/] {'긴 제목 ' * 30}{i}\n" for i in range(40))
+                         + "- [ ] 다음\n" + "  - 설명: " + "가" * 900 + "\n")
+        _, lines = session_brief.task_section(self.root)
+        self.assertLessEqual(sum(len(l) + 1 for l in lines), session_brief.TASK_MAX_CHARS)
+        self.assertIn("- [ ] 다음 (41행)", lines)
+        self.assertTrue(any("더 있다" in l for l in lines))
+
+    def test_missing_tree_reported(self):
+        (self.root / "worklog/TASK_TREE.md").unlink()
+        self.assertIn("수집 실패", session_brief.task_section(self.root)[1][0])
+
+
+class TodoTest(TempRepo):
+    """처리할 것이 있는 절에만 할 일을 적는다."""
+
+    def section(self, text, title):
+        return text.split(f"## {title}\n", 1)[1].split("\n\n", 1)[0].splitlines()
+
+    def test_only_sections_with_findings(self):
+        self.write("reference/INDEX.md", "- [a](a.md) - `미등록`\n")
+        with mock.patch.object(session_brief, "run_tool", return_value=(0, "미충족: 시험")), \
+                mock.patch.object(session_brief, "setup_lines", return_value=["환경 갱신 없음"]):
+            _, text = run_main(str(self.root), "--no-audit", "--no-fetch")
+        self.assertEqual(self.section(text, "의미 감사 트리거"), ["미충족: 시험"])
+        self.assertEqual(self.section(text, "환경 갱신"), ["환경 갱신 없음"])
+        self.assertTrue(self.section(text, "reference 미처리 항목")[0].startswith("할 일: ingest"))
+        self.assertFalse(self.section(text, "main에 머지되지 않은 브랜치와 그 진행 노드")[0].startswith("할 일"))
+
+    def test_met_trigger_and_pending_setup_and_branch(self):
+        git(self.root, "branch", "docs/y")
+        git(self.root, "checkout", "-q", "docs/y")
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "y")
+        with mock.patch.object(session_brief, "run_tool", return_value=(1, "충족: 시험")), \
+                mock.patch.object(session_brief, "setup_lines", return_value=["미적용 갱신 1건: hooks"]):
+            _, text = run_main(str(self.root), "--no-audit", "--no-fetch")
+        for title in ("의미 감사 트리거", "환경 갱신", "main에 머지되지 않은 브랜치와 그 진행 노드"):
+            self.assertTrue(self.section(text, title)[0].startswith("할 일: "), title)
 
 
 class SetupSectionTest(TempRepo):

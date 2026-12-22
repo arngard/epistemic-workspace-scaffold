@@ -1,0 +1,5 @@
+#!/bin/sh
+# git이 부르는 이름 그대로 git_checks.py에 넘긴다. 판정은 거기에 있다.
+hook=${0##*/}
+. "$(dirname "$0")/find-python.sh"
+exec $py -B "$(dirname "$(dirname "$0")")/git_checks.py" "$hook" "$@"

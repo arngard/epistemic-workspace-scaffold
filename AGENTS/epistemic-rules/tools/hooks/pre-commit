@@ -1,5 +1,6 @@
 #!/bin/sh
-# 커밋 전 훅: 폴더 색인을 다시 만들어 바뀐 색인 파일을 스테이지에 더한다.
+# 커밋 전 훅: git_checks.py로 바뀐 문서의 날짜와 스킬 사본을 고친 뒤, 폴더 색인을 다시 만들어
+# 바뀐 색인 파일을 스테이지에 더한다.
 # 머지 커밋 전 훅(pre-merge-commit)은 이 파일을 인자 merge로 부른다. 머지 모드는 스테이지를
 # 바꾸지 않고, 바뀔 색인이 있으면 머지 커밋을 멈춘다.
 # 현재 브랜치가 main인 머지 커밋(자동 머지와 충돌 해소 커밋)에서만 형식 감사를 돌리고,
@@ -32,25 +33,18 @@ abort_hint="git merge --abort로 머지를 거두고 작업 브랜치에서 고�
 tools=$(dirname "$(dirname "$0")")
 gen="$tools/build_index.py"
 aud="$tools/audit.py"
-for f in "$gen" "$aud"; do
+chk="$tools/git_checks.py"
+for f in "$gen" "$aud" "$chk"; do
     if [ ! -f "$f" ]; then
         echo "$hook: tool not found. 도구가 없다 - $f" >&2
         exit 1
     fi
 done
 
-# python3, python, py -3 순으로 3.9 이상인 것을 고른다. py -3은 단어 분할로 나뉜다.
-py=
-for c in python3 python "py -3"; do
-    if $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
-        py=$c
-        break
-    fi
-done
-if [ -z "$py" ]; then
-    echo "$hook: Python 3.9 not found. Python 3.9 이상을 찾지 못했다." >&2
-    exit 1
-fi
+. "$(dirname "$0")/find-python.sh"
+
+# 날짜와 스킬 사본을 먼저 고치고 색인을 만든다. 거꾸로 하면 색인이 낡는다.
+$py -B "$chk" "$hook" || exit 1
 
 # 막힌 커밋의 다시 만든 색인을 알린다. git commit -a와 경로를 지정한 커밋은 막히면
 # 훅이 더한 스테이지를 버리고, 다음 시도의 생성기는 이미 반영된 경로를 내지 않는다.

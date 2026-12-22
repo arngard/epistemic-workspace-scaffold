@@ -1,0 +1,109 @@
+"""응답 종료 훅 시험 (알림 조건, 같은 상태의 재알림 억제, 조용한 종료)."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HOOK = Path(__file__).resolve().parent.parent / "agent_hook.py"
+
+
+class StopTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.env = dict(os.environ, HOME=str(self.base), USERPROFILE=str(self.base), GIT_CONFIG_NOSYSTEM="1",
+                        GIT_CONFIG_GLOBAL=str(self.base / ".gitconfig"))
+        self.root = self.base / "레포"
+        self.root.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        self.git("commit", "-q", "--allow-empty", "-m", "init")
+        self.git("checkout", "-q", "-b", "docs/x")
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.root, env=self.env, check=True, capture_output=True)
+
+    def add_remote(self):
+        subprocess.run(["git", "init", "-q", "--bare", str(self.base / "origin.git")], env=self.env, check=True)
+        self.git("remote", "add", "origin", str(self.base / "origin.git"))
+        self.git("push", "-q", "-u", "origin", "main", "docs/x")
+
+    def run_hook(self, data=None, args=("stop",), **event):
+        if data is None:
+            data = json.dumps({"cwd": str(self.root), **event}).encode("utf-8")
+        proc = subprocess.run([sys.executable, "-B", str(HOOK), *args], input=data, env=self.env,
+                              cwd=self.base, capture_output=True)
+        self.assertEqual(proc.returncode, 0)
+        return proc.stdout.decode("ascii"), proc.stderr
+
+    def notice(self, **event):
+        out, err = self.run_hook(**event)
+        self.assertEqual(err, b"")
+        if not out:
+            return None
+        body = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(body["hookEventName"], "Stop")
+        return body["additionalContext"]
+
+    def test_uncommitted_reported_once_per_state(self):
+        self.assertIsNone(self.notice())
+        (self.root / "새 문서.md").write_text("가", encoding="utf-8")
+        self.assertIn("커밋하지 않은 파일 1개", self.notice())
+        self.assertIsNone(self.notice())
+        (self.root / "둘째.md").write_text("나", encoding="utf-8")
+        self.assertIn("커밋하지 않은 파일 2개", self.notice())
+
+    def test_unpushed_counted_only_with_remote(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "a")
+        self.assertIsNone(self.notice())
+        self.add_remote()
+        self.assertIsNone(self.notice())
+        self.git("commit", "-q", "--allow-empty", "-m", "b")
+        self.assertIn("원격에 없는 커밋 1개", self.notice())
+        self.git("push", "-q")
+        self.assertIsNone(self.notice())
+
+    def test_branch_never_pushed_is_reported(self):
+        self.add_remote()
+        self.git("checkout", "-q", "-b", "docs/new")
+        self.git("commit", "-q", "--allow-empty", "-m", "c")
+        self.assertIn("`git push -u origin docs/new`", self.notice())
+
+    def test_each_worktree_keeps_its_own_mark(self):
+        tree = self.base / "wt"
+        self.git("worktree", "add", "-q", "-b", "docs/y", str(tree))
+        for folder in (self.root, tree):
+            (folder / "a.md").write_text("가", encoding="utf-8")
+            self.assertIsNotNone(self.notice(cwd=str(folder)))
+        self.assertIsNone(self.notice())
+        sub = tree / "sub"
+        sub.mkdir()
+        self.assertIsNone(self.notice(cwd=str(sub)))
+
+    def test_silent_cases(self):
+        (self.root / "a.md").write_text("가", encoding="utf-8")
+        self.assertIsNone(self.notice(agent_id="a1"))
+        self.assertIsNone(self.notice(stop_hook_active=True))
+        self.assertIsNone(self.notice(cwd=str(self.base)))
+        self.assertIsNone(self.notice(cwd=str(self.base / "없는 폴더")))
+        for data in (b"", b"{", b"[]", b"{}", b"\xff"):
+            self.assertEqual(self.run_hook(data), ("", b""))
+        self.git("checkout", "-q", "--detach")
+        self.assertIsNone(self.notice())
+        self.git("checkout", "-q", "main")
+        self.assertIsNone(self.notice())
+
+    def test_usage_error_still_exits_zero(self):
+        out, err = self.run_hook(b"", args=())
+        self.assertEqual(out, "")
+        self.assertIn(b"agent_hook.py stop", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

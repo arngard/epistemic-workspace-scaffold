@@ -4,7 +4,13 @@
 session-boundaries.md "세션 시작" 1-5단계 가운데 판단이 필요 없는 부분을 모아
 짧은 요약 하나로 낸다. 모델이 명령을 하나씩 돌려 출력을 컨텍스트에 쌓는 대신
 이 요약만 읽게 하려는 것이다. 무엇을 모으는지는 그 절이 정하고, 이 스크립트는
-그 수집을 구현한다. 머리말은 그 절의 경로를 가리킨다.
+그 수집을 구현한다. 처리할 것이 있는 절은 첫 줄 "할 일:"에 할 일을 직접 적어, 세션이
+작업 트리, 상태 레지스트리, 세션 경계 규약을 통째로 읽지 않게 한다.
+
+현재 작업 절은 지금 워크트리의 worklog/TASK_TREE.md에서 현재 브랜치의 노드(브랜치 속성이
+가리키는 노드, 없으면 이 브랜치가 main보다 더한 진행 노드)와 이어서 할 노드(열린 하위
+노드가 없는 `[ ]` 노드 가운데 가장 앞. 현재 노드 아래를 먼저 본다)를 TASK_MAX_CHARS자 안으로
+낸다. main이거나 브랜치가 없으면 진행 중인 노드 전부의 제목을 낸다.
 
 파일을 고치지 않지만 부작용이 셋 있다. git fetch로 원격 참조를 갱신하고, 레포의 확장
 스크립트를 실행하며, 환경 갱신 판정(_setup_core.status)이 설치 항목마다 점검 명령을
@@ -18,7 +24,7 @@ EPISTEMIC_AUDIT_TOOLS에 이 도구 폴더), 표준 출력의 텍스트를 "확�
 늘어도 판정 절이 요약 상한 밖으로 밀려나지 않게 한다. 계약은
 session-brief-extensions.md에 있다.
 
-절의 순서: 인스턴스 확장 절을 맨 앞에 두고, 이어서 짧고 판정이 걸린 절(형식 감사, 의미 감사 판정, reference 미처리,
+절의 순서: 인스턴스 확장 절과 현재 작업 절을 맨 앞에 두고, 이어서 짧고 판정이 걸린 절(형식 감사, 의미 감사 판정, reference 미처리,
 워크트리, 머지 전 브랜치)을 앞에, 길어질 수 있는 최근 머지 문서 목록을 끝에
 둔다. 출력이 MAX_CHARS를 넘어 끝에서 자를 때 판정이 먼저 빠지지 않게 하려는
 것이다. 최근 머지 한 건의 문서는 MAX_DOCS_PER_MERGE개까지만 적고 남은 개수와
@@ -66,6 +72,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _setup_core  # noqa: E402
@@ -86,6 +93,12 @@ KILL_WAIT = 5
 TOOLS_DIR = Path(__file__).resolve().parent
 RULE_DOC = TOOLS_DIR.parent / "session-boundaries.md"
 TASK_TREE_REL = "worklog/TASK_TREE.md"
+TASK_MAX_CHARS = 1500
+NEXT_MAX_CHARS = 600
+ATTR_MAX = 240
+NODE_RE = re.compile(r"^(\s*)- \[([ /x-])\] +(.*?)\s*$")
+ATTR_RE = re.compile(r"^\s*- +(.*?)\s*$")
+BRANCH_ATTR_RE = re.compile(r"^브랜치\s*:?\s*`?([^\s`(),]+)")
 REFERENCE_DIR_REL = Path("reference")
 REFERENCE_YAML = "reference/INDEX.yaml"
 PENDING_STATES = ("미등록", "처리 대기")
@@ -150,9 +163,11 @@ def summarize(text: str) -> str:
             if line.startswith("# "):
                 summary = line[2:].strip()
                 break
-    if len(summary) > SUMMARY_MAX:
-        summary = summary[:SUMMARY_MAX - 3] + "..."
-    return summary
+    return clip(summary, SUMMARY_MAX)
+
+
+def clip(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
 LOCAL_MAIN = "refs/heads/main"
@@ -366,6 +381,105 @@ def unmerged_branches(
                 nodes = [n for n in nodes if n in remote_set]
         result.append((name, None if nodes is None else [text for _, text in nodes], remote_failed))
     return result
+
+
+class TaskNode(NamedTuple):
+    line: int
+    indent: int
+    state: str
+    title: str
+    path: str  # 조상 제목을 " > "로 이은 자기 제목
+    attrs: "list[str]"
+
+
+def task_nodes(text: str) -> "list[TaskNode]":
+    """TASK_TREE 본문의 작업 노드를 줄 순서로 낸다. 코드 펜스와 인용 블록은 뺀다."""
+    nodes: "list[TaskNode]" = []
+    stack: "list[TaskNode]" = []
+    fence = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        match = NODE_RE.match(line)
+        if match:
+            indent = len(match.group(1))
+            while stack and stack[-1].indent >= indent:
+                stack.pop()
+            title = match.group(3)
+            path = f"{stack[-1].path} > {title}" if stack else title
+            node = TaskNode(lineno, indent, match.group(2), title, path, [])
+            nodes.append(node)
+            stack.append(node)
+        elif stack and ATTR_RE.match(line):
+            stack[-1].attrs.append(ATTR_RE.match(line).group(1))
+    return nodes
+
+
+def subtree(nodes: "list[TaskNode]", i: int) -> "list[TaskNode]":
+    """i번 노드의 하위 노드(자신 제외)."""
+    end = next((j for j in range(i + 1, len(nodes)) if nodes[j].indent <= nodes[i].indent), len(nodes))
+    return nodes[i + 1:end]
+
+
+def node_branch(node: TaskNode) -> "str | None":
+    return next((m.group(1) for m in map(BRANCH_ATTR_RE.match, node.attrs) if m), None)
+
+
+def node_lines(node: TaskNode, attrs: bool) -> "list[str]":
+    lines = [f"- [{node.state}] {clip(node.path, ATTR_MAX)} ({node.line}행)"]
+    if attrs:
+        lines += [f"  - {clip(a, ATTR_MAX)}" for a in node.attrs if not BRANCH_ATTR_RE.match(a)]
+    return lines
+
+
+def fit(lines: "list[str]", limit: int) -> "list[str]":
+    """줄을 limit자 안에서 앞부터 담고, 남으면 어디서 보는지 적는다."""
+    if sum(len(l) + 1 for l in lines) <= limit:
+        return lines
+    note = f"- ... 더 있다. {TASK_TREE_REL}의 해당 행을 본다."
+    kept: "list[str]" = []
+    room = limit - len(note) - 1
+    for line in lines:
+        room -= len(line) + 1
+        if room < 0:
+            break
+        kept.append(line)
+    return kept + [note]
+
+
+def task_section(root: Path) -> "tuple[str, list[str]]":
+    """현재 작업 절의 (제목, 줄)."""
+    _, out = git(root, "symbolic-ref", "--short", "-q", "HEAD")
+    branch = out.strip()
+    title = f"현재 작업 (브랜치: {branch or '없음'})"
+    try:
+        nodes = task_nodes((root / TASK_TREE_REL).read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return title, failed(f"{TASK_TREE_REL} 읽기")
+    working = branch not in ("", "main")
+    if working:
+        current = [i for i, n in enumerate(nodes) if node_branch(n) == branch]
+        if not current:
+            added = {text for _, text in added_nodes(root, LOCAL_MAIN, "HEAD") or []}
+            current = [i for i, n in enumerate(nodes) if f"{IN_PROGRESS_PREFIX} {n.title}" in added]
+        action = ("할 일: 이어받은 작업이면 git status와 git log main..HEAD로 어디까지 했는지 보고 이어 간다. "
+                "다른 세션의 작업이면 건드리지 않는다.")
+        if not current:
+            action += " 이 브랜치의 착수 노드가 작업 트리에 없다. 이 세션의 작업이면 등재한다."
+    else:
+        current = [i for i, n in enumerate(nodes) if n.state == "/"]
+        action = "할 일: 변경은 main에 직접 커밋하지 않고 unit-task-start 스킬로 작업 브랜치를 만들어 시작한다."
+    leaves = {n.line for i, n in enumerate(nodes)
+              if n.state == " " and not any(c.state in " /" for c in subtree(nodes, i))}
+    below = [n for i in current for n in subtree(nodes, i)] if working else []
+    following = next((n for n in [*below, *nodes] if n.line in leaves), None)
+    tail = fit(["이어서 할 노드:", *node_lines(following, True)], NEXT_MAX_CHARS) if following else ["이어서 할 노드: 없음"]
+    head = [l for i in current for l in node_lines(nodes[i], working)] or ["진행 노드: 없음"]
+    used = len(action) + 1 + sum(len(l) + 1 for l in tail)
+    return title, [action, *fit(head, TASK_MAX_CHARS - used), *tail]
 
 
 def worktrees(root: Path) -> "list[str] | None":
@@ -716,6 +830,26 @@ def setup_lines(root: Path) -> "list[str]":
         return [f"수집 실패: 환경 갱신 판정 중 오류({type(exc).__name__}). setup.py check로 직접 본다."]
 
 
+SEMANTIC_TODO = (
+    "착수 전에 의미 감사를 받는다. `python3 -B AGENTS/epistemic-rules/tools/audit_candidates.py collect .`로 후보를 "
+    "모아 epistemic-auditor 역할의 에이전트에 넘기고, 발견을 고치거나 작업 트리에 올린 뒤 같은 도구의 close로 마친다."
+)
+SETUP_TODO = "사용자에게 알리고 동의를 받아 workspace-setup 스킬로 적용한다."
+BRANCH_TODO = (
+    "아래 작업을 새로 시작하지 않는다. 진행 노드가 없는 브랜치는 그 첫 커밋을 본다. 이어받는 작업이면 그 브랜치의 "
+    "워크트리에서(없으면 다시 만든다) 열린 PR의 리뷰 상태와 마지막 커밋을 보고 잇고, 아니면 건드리지 않는다."
+)
+AUDIT_TODO = (
+    "위반(VIOLATION)은 묻지 않고 착수 전에 고치고, 그 자리에서 고칠 수 없으면 이유를 적어 작업 트리에 올린다. "
+    "reference 색인 경고(WARNING)는 원본이 사라졌는지 확인한다."
+)
+
+
+def todo(needed: bool, text: str, lines: "list[str]") -> "list[str]":
+    """처리할 것이 있으면 절의 첫 줄에 할 일을 둔다."""
+    return [f"할 일: {text}", *lines] if needed else lines
+
+
 def failed(what: str) -> "list[str]":
     return [f"수집 실패: {what}. 직접 확인한다."]
 
@@ -733,8 +867,10 @@ def render(sections: "list[tuple[str, list[str]]]", root: "Path | None" = None) 
             pass
     out = [
         title,
-        f"{rule.as_posix()} \"세션 시작\" 1-5단계의 기계 부분을 모은 결과다. "
-        "이 요약이 컨텍스트에 있으면 다시 실행하지 않는다. 결과의 처리와 남은 단계는 그 절을 따른다.",
+        f"{rule.as_posix()} \"세션 시작\"에서 볼 것을 모은 결과다. 다시 실행하지 않고, 그 규약과 작업 트리, "
+        "상태 레지스트리를 통째로 읽지 않는다. \"할 일\"이 적힌 절만 처리한다. 이어서 작업에 맞는 스킬을 따르고"
+        "(스킬 목록이 없으면 .agents/skills/에서 찾는다), 작업 범위의 epistemic-structure/ 문서를 읽어 "
+        "기존 결정과 충돌하는지 확인한다. 막히거나 예외일 때만 위 규약을 연다.",
     ]
     for title, lines in sections:
         out.append("")
@@ -802,10 +938,14 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
     형식 감사 결과는 다른 수집을 모두 마친 뒤 거두어 확장 절 바로 뒤에 넣는다.
     """
     sections = extension_sections(root)
+    sections.append(task_section(root))
     audit_at = len(sections)
-    sections.append(("의미 감사 트리거", parse_semantic(*run_tool("check_semantic_audit.py", root, SEMANTIC_TIMEOUT))))
-    sections.append(("환경 갱신", setup_lines(root)))
-    sections.append(("reference 미처리 항목", pending_references(root)))
+    code, out = run_tool("check_semantic_audit.py", root, SEMANTIC_TIMEOUT)
+    sections.append(("의미 감사 트리거", todo(code == 1, SEMANTIC_TODO, parse_semantic(code, out))))
+    setup = setup_lines(root)
+    sections.append(("환경 갱신", todo(setup[0].startswith("미적용"), SETUP_TODO, setup)))
+    pending = pending_references(root)
+    sections.append(("reference 미처리 항목", todo(bool(pending), "ingest 스킬로 처리한다.", pending)))
 
     trees = worktrees(root)
     sections.append(("열린 워크트리", trees if trees is not None else failed("git worktree list")))
@@ -828,6 +968,7 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
         branches = unmerged_branches(root, origin_main)
         if branches is None:
             branch_lines += failed("git for-each-ref --no-merged main")
+        branch_lines = todo(bool(branches), BRANCH_TODO, branch_lines)
         for name, nodes, remote_failed in branches or []:
             branch_lines.append(f"- {name}")
             if remote_failed:
@@ -840,9 +981,11 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
 
     merges = recent_merges(root, args.merges, args.no_fetch) if main_ok else None
     title = f"main의 최근 머지 {args.merges}건이 바꾼 문서"
-    sections.append((title, merge_lines(merges) if merges is not None else failed("main의 최근 머지 조회")))
+    sections.append((title, todo(bool(merges), "지금 작업과 겹치는 문서만 연다.", merge_lines(merges))
+                     if merges is not None else failed("main의 최근 머지 조회")))
     if audit is not None:
-        sections.insert(audit_at, ("형식 감사", parse_audit(*audit.result(), cwd_prefix(root))))
+        found = parse_audit(*audit.result(), cwd_prefix(root))
+        sections.insert(audit_at, ("형식 감사", todo(any(FINDING_RE.match(l) for l in found), AUDIT_TODO, found)))
     return render(sections, root)
 
 
