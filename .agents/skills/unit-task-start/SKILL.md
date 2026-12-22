@@ -5,7 +5,7 @@ description: 레포의 파일을 바꾸는 일에 착수할 때, 작업 브랜�
 
 # 단위 작업의 시작과 진행
 
-명령은 레포 루트에서 실행한다. 윈도우는 `python3` 대신 `python` 또는 `py`를 쓴다.
+명령은 레포(레포지토리) 루트에서 실행한다. 윈도우는 `python3` 대신 `python` 또는 `py`를 쓴다.
 
 ## 시작
 
@@ -26,9 +26,10 @@ description: 레포의 파일을 바꾸는 일에 착수할 때, 작업 브랜�
 
 ## 진행
 
+- 여러 건을 차례로 처리하는 작업은 규모나 컨텍스트 한계를 이유로 범위를 줄이거나 세션 분할을 제안하지 않는다.
 - 하위 노드는 앞에서부터 한다. 하나가 끝날 때마다 `[x]`로 바꾸고, 새로 드러난 일을 더하고, 커밋하고 푸시한다. 여러 건을 한 커밋에 묶지 않는다. 오래 걸릴 수 있는 검증은 커밋과 한 명령으로 묶지 않는다.
-- 큰 단계를 넘기 전과 보고하기 전에, 레포 밖 임시 폴더에만 있는 판정과 원장을 작업 트리의 진행 노드로 옮겨 커밋한다. 원장 파일은 `.tmp/`에 둔다.
+- 큰 단계를 넘기 전과 보고하기 전에, 레포 밖 임시 폴더에만 있는 판정과 넘길 일을 작업 트리의 진행 노드로 옮겨 커밋한다. 원장 파일의 사본은 `.tmp/`에 둘 수 있으나 커밋되지 않고 워크트리를 정리하면 함께 지워진다.
 - 원격에 없는 커밋을 가리키는 서브모듈 포인터는 커밋하지 않는다.
 - 마치면 unit-task-finish 스킬을 따른다.
 
-막히거나 예외일 때: 단위의 크기는 [unit-task.md](../../../AGENTS/epistemic-rules/unit-task.md) "단위 작업", 이미 있는 노드를 닫기만 하거나 main에 반영하지 않는 작은 변경은 [procedure-shrinking.md](../../../AGENTS/epistemic-rules/unit-task-workflow/procedure-shrinking.md), 워크트리를 쓸 수 없는 레포는 [branch-strategy.md](../../../AGENTS/epistemic-rules/branch-strategy.md) "작업 공간", 막힌 main 커밋의 변경을 새 워크트리로 옮길 때는 [git-hooks.md](../../../AGENTS/epistemic-rules/git-hooks.md) "막혔을 때".
+막히거나 예외일 때: 단위의 크기는 [unit-task.md](../../../AGENTS/epistemic-rules/unit-task.md) "단위 작업", 이미 있는 노드를 닫거나 상태 상세만 고치는 변경과 main에 반영하지 않는 작은 변경은 [procedure-shrinking.md](../../../AGENTS/epistemic-rules/unit-task-workflow/procedure-shrinking.md), 워크트리를 쓸 수 없는 레포는 [branch-strategy.md](../../../AGENTS/epistemic-rules/branch-strategy.md) "작업 공간", 막힌 main 커밋의 변경을 새 워크트리로 옮길 때는 [git-hooks.md](../../../AGENTS/epistemic-rules/git-hooks.md) "막혔을 때".
