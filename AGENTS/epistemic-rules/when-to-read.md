@@ -41,6 +41,7 @@ description: 상황에 맞는 스킬 파일과, 스킬이 없는 일의 문서�
 - 여러 단계나 에이전트로 나뉜 절차의 설계 -> [단계 권한 기준](unit-task/stage-authority.md)
 - 새 용어 도입, 도메인 클래스 설계 -> [온톨로지 규범](../../epistemic-structure/ontology/AGENTS/epistemic-rules.md) "용어 도입 전 검증"
 - 새 클래스나 모듈, 의존성, 도메인 운영 절차의 변경 -> [specification/](../../epistemic-structure/specification/INDEX.md), 구현 착수 -> [핵심 제약](../../epistemic-structure/specification/core-constraints.md)
+- 조사, 문의, 신청처럼 파일을 바꾸지 않은 일을 마쳤을 때 무엇을 어디에 적을지 -> [기록하는 때](ingest-workflow.md)
 - 도구 환경 확인, 교정이나 교훈을 기록할 자리 -> [도구 환경](tool-environment.md)
 - 확인한 사실, 지향, 결정 근거 확인 -> [knowledge/](../../epistemic-structure/knowledge/INDEX.md), [direction/](../../epistemic-structure/direction/INDEX.md), [strategy/](../../epistemic-structure/strategy/INDEX.md)
 - 범주를 건너는 링크 걸기 -> [category-links.md](../../epistemic-structure/AGENTS/epistemic-rules/category-links.md)
