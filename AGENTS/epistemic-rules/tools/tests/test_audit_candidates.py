@@ -158,6 +158,8 @@ class CandidatesTest(unittest.TestCase):
                 "글로 적은 참조": "값은 3이다 (ref: 제조사 문의 답변 2026-01-01).\n",
                 "인라인 링크": "값은 [공식 문서](https://example.com)에 있다.\n",
                 "문장": "수치의 출처는 제조사 설명서다.\n",
+                "굵은 문장": "**출처**: 제조사 설명서\n",
+                "굵은 표 머리": "| 값 | **출처** |\n|---|---|\n| 3 | 제조사 설명서 |\n",
                 "표": "| 값 | 출처 |\n|---|---|\n| 3 | 제조사 설명서 |\n",
                 "see 뒤의 링크": "(see: [옆](표.md))를 [원문](../../reference/자료/원문.md)에서 읽었다.\n"}.items():
             self.write(f"{ES}knowledge/{name}.md", HEAD + body)
@@ -165,16 +167,19 @@ class CandidatesTest(unittest.TestCase):
         self.assertEqual(self.found("출처 표기가"), [])
 
     def test_document_without_source_is_candidate(self):
-        bodies = {
-            "1 see": "- see: [옆](a.md), [자료](../../reference/자료/원문.md)\n",
-            "2 내부 참조": "- ref: [개념](../ontology/entity/개념.md)\n",
-            "3 코드": "`https://example.com`을 부른다.\n",
-            "4 부정문": "수치의 출처는 확인되지 않는다.\n",
-            "5 같은 문서": "값은 3이다 (ref: 아래 측정 절).\n"}
-        for name, body in bodies.items():
-            self.write(f"{ES}knowledge/{name}.md", HEAD + body)
+        bodies = [
+            "- see: [옆](a.md), [자료](../../reference/자료/원문.md)", "- ref: [개념](../ontology/entity/개념.md)",
+            "`https://example.com`을 부른다.", "## 출처 없음", "# 데이터 출처 관리 기능",
+            '값은 3이다 (ref: "측정" 절).', "값은 3이다 (ref: 이 문서의 측정 절).", "값은 3이다 (ref: 아래).",
+            "값은 3이다 (ref: 위 측정값).", "- ref: 측정 섹션.", '- ref: `a.md` "절"', "- ref: `a.md`, `b.md`",
+            "출처: 미확인", "출처: 확인 필요", "출처는 모른다.", "수치의 출처는 확인되지 않는다."]
+        for number, body in enumerate(bodies, 10):
+            self.write(f"{ES}knowledge/{number}.md", HEAD + body + "\n")
         self.commit()
-        self.assertEqual(sorted(self.found("출처 표기가")), [f"{ES}knowledge/{name}.md" for name in bodies])
+        found = self.found("출처 표기가")
+        for number, body in enumerate(bodies, 10):
+            with self.subTest(body=body):
+                self.assertIn(f"{ES}knowledge/{number}.md", found)
 
     def test_source_in_parent_or_child_document(self):
         source = HEAD + "## 출처\n\n- 자료\n"

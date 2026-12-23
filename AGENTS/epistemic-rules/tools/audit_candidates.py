@@ -60,10 +60,13 @@ MAX_PER_RULE = 200
 CLOSED_RE = re.compile(field_key_pattern("date closed") + r"[ \t]*\S", re.MULTILINE)
 SOURCE_SECTIONS = ("출처", "근거 자료", "참고", "정한 주체와 시점")
 # 절 밖의 출처 표기: 외부 주소, 자료 폴더의 링크, 링크할 수 없는 대상을 글로 적은 ref:, 출처를 밝힌 문장
-# ("출처: ...", "출처는 ...이다"), 표의 출처 열. "출처는 확인되지 않는다" 같은 부정문과 같은 문서의 절을 가리킨 ref:는 뺀다.
+# ("출처: ...", "출처는 ...이다"), 표의 출처 열. 출처를 모른다는 문장과 문서 안의 절을 가리킨 ref:는 뺀다.
+# shortcut: 링크 없이 제목만 적은 내부 문서의 ref:는 외부 대상과 가르지 못한다. 가려진 누락이 드러나면 좁힌다.
 SOURCE_RE = re.compile(
-    rf"https?://|\]\((?:\.\./)+{REFERENCE_DIR}/|\bref: (?!아래 |위 )[^\[)]+(?:\)|$)"
-    r"|출처(?::|는) (?![^.]*(?:않|못|없|불명|미상))|\|\s*(?:출처|원천)\s*\|")
+    rf"https?://|\]\((?:\.\./)+{REFERENCE_DIR}/"
+    r"|\bref: (?![\s\"'“‘,]|이 문서|아래|위(?:의|(?![가-힣])))[^\[)]+(?<!절)(?<!섹션)(?<![\s.])[\s.]*(?:\)|$)"
+    r"|출처\**(?::\**|는) (?![^.]*(?:않|못|없|모[르른름]|불명|불분명|미상|미확인|확인이? 필요))"
+    r"|\|\s*\**(?:출처|원천)\**\s*\|")
 NOT_SOURCE_RE = re.compile(r"`[^`]*`|\b(?:see|sub): (?:[^\[;()]*" + LINK_RE.pattern + r")+")
 DATE = r"\d{4}-\d{2}-\d{2}"
 DATE_ERE = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
@@ -225,7 +228,8 @@ def unfilled(docs: "list[Doc]") -> "list[str]":
 
 def has_source(doc: Doc) -> bool:
     """문서 안에 출처 절이나 출처 표기가 있다. see:와 sub:로 단 링크는 출처로 보지 않는다."""
-    return any("출처" in section or SOURCE_RE.search(NOT_SOURCE_RE.sub("", line)) for _, section, line in doc.lines)
+    return any("출처" in re.split(r"\s*,\s*", section) or SOURCE_RE.search(NOT_SOURCE_RE.sub("", line))
+               for _, section, line in doc.lines)
 
 
 def missing_sources(every: "list[Doc]", docs: "list[Doc]") -> "list[str]":
