@@ -37,7 +37,7 @@ description: 워크스페이스가 기대는 환경(클론 설정, 실행 환경
 
 새 클론이나 새 머신에서는 사용자가 AI에게 환경 설치를 요청하고, AI는 이 요청을 지시로 보아 같은 단계를 밟는다.
 
-- Python은 실행할 때 `python3`, `python`, `py -3` 순으로 찾는다. 훅과 설치기가 같은 순서를 쓰며, 찾은 명령을 적어 두지 않는다. 셋 다 3.9 이상의 Python을 실행하지 못하면 그 머신의 PATH에 Python 3.9 이상을 올린다. 설치 방식은 상관없다.
+- Python은 실행할 때 `python3`, `python`, `py -3` 순으로 찾는다. 훅과 설치기가 같은 순서를 쓰며(Codex 훅은 `py -3` 자리에 Windows에서만 `py`를 쓴다), 찾은 명령을 적어 두지 않는다. 셋 다 3.9 이상의 Python을 실행하지 못하면 그 머신의 PATH에 Python 3.9 이상을 올린다. 설치 방식은 상관없다.
 - AI를 쓸 수 없으면 사람이 레포 루트에서 직접 돌린다: `python3 -B AGENTS/epistemic-rules/tools/setup.py check .`, `plan .`, `apply . <id ...>`(윈도우는 `python` 또는 `py -3`).
 
 ## 주의

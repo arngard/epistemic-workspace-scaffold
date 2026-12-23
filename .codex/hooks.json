@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD/$(git rev-parse --show-cdup 2>/dev/null)\"; s=\"${d}AGENTS/epistemic-rules/tools/session_brief.py\"; [ -f \"$s\" ] || { echo \"Session brief hook: script not found ($s). Follow AGENTS/epistemic-rules/session-boundaries.md (session start) manually.\"; exit 0; }; for c in python3 python; do if $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then $c -B \"$s\" \"$d\" --hook-json; exit 0; fi; done; echo 'Session brief hook: Python 3.9+ not found on PATH. Put Python 3.9+ on PATH and follow AGENTS/epistemic-rules/workspace-setup.md (first install).'; exit 0",
+            "commandWindows": "Set-Location -LiteralPath ([Environment]::CurrentDirectory); $d = \"$PWD/$(git rev-parse --show-cdup 2>$null)\"; $s = \"${d}AGENTS/epistemic-rules/tools/session_brief.py\"; if (-not (Test-Path -LiteralPath $s)) { \"Session brief hook: script not found ($s). Follow AGENTS/epistemic-rules/session-boundaries.md (session start) manually.\"; exit 0 }; foreach ($c in 'python3', 'python', 'py') { if (Get-Command $c -ErrorAction SilentlyContinue) { $LASTEXITCODE = 1; & $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' *>$null; if ($LASTEXITCODE -eq 0) { & $c -B $s \"$d\" --hook-json; exit 0 } } }; 'Session brief hook: Python 3.9+ not found on PATH. Put Python 3.9+ on PATH and follow AGENTS/epistemic-rules/workspace-setup.md (first install).'; exit 0",
+            "timeout": 300,
+            "additionalContextLimit": 0
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD/$(git rev-parse --show-cdup 2>/dev/null)\"; s=\"${d}AGENTS/epistemic-rules/tools/session_brief.py\"; [ -f \"$s\" ] || { echo \"Session brief hook: script not found ($s). Run it manually after compaction if needed.\"; exit 0; }; for c in python3 python; do if $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then $c -B \"$s\" \"$d\" --no-fetch --no-audit --hook-json; exit 0; fi; done; echo 'Session brief hook: Python 3.9+ not found on PATH. Put Python 3.9+ on PATH and follow AGENTS/epistemic-rules/workspace-setup.md (first install).'; exit 0",
+            "commandWindows": "Set-Location -LiteralPath ([Environment]::CurrentDirectory); $d = \"$PWD/$(git rev-parse --show-cdup 2>$null)\"; $s = \"${d}AGENTS/epistemic-rules/tools/session_brief.py\"; if (-not (Test-Path -LiteralPath $s)) { \"Session brief hook: script not found ($s). Run it manually after compaction if needed.\"; exit 0 }; foreach ($c in 'python3', 'python', 'py') { if (Get-Command $c -ErrorAction SilentlyContinue) { $LASTEXITCODE = 1; & $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' *>$null; if ($LASTEXITCODE -eq 0) { & $c -B $s \"$d\" --no-fetch --no-audit --hook-json; exit 0 } } }; 'Session brief hook: Python 3.9+ not found on PATH. Put Python 3.9+ on PATH and follow AGENTS/epistemic-rules/workspace-setup.md (first install).'; exit 0",
+            "timeout": 120,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD/$(git rev-parse --show-cdup 2>/dev/null)\"; s=\"${d}AGENTS/epistemic-rules/tools/agent_hook.py\"; [ -f \"$s\" ] || { exit 0; }; for c in python3 python; do if $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then $c -B \"$s\" stop --continue; exit 0; fi; done; exit 0",
+            "commandWindows": "Set-Location -LiteralPath ([Environment]::CurrentDirectory); $d = \"$PWD/$(git rev-parse --show-cdup 2>$null)\"; $s = \"${d}AGENTS/epistemic-rules/tools/agent_hook.py\"; if (-not (Test-Path -LiteralPath $s)) { exit 0 }; foreach ($c in 'python3', 'python', 'py') { if (Get-Command $c -ErrorAction SilentlyContinue) { $LASTEXITCODE = 1; & $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' *>$null; if ($LASTEXITCODE -eq 0) { & $c -B $s stop --continue; exit 0 } } }; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
