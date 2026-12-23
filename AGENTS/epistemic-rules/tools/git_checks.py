@@ -67,7 +67,7 @@ from audit_structure import CLAUDE_SKILLS, CODEX_SKILLS, SKILL_FILE
 from build_index import _git
 from check_semantic_audit import KST, STATUS_REL, TIMESTAMP_RE
 from retag import _under, _write_atomic
-from session_brief import TASK_TREE_REL, task_nodes
+from session_brief import LOCAL_MAIN, TASK_TREE_REL, leftovers, task_nodes
 
 CONFIG_REL = "AGENTS/git-checks.json"
 MAIN_REF = "refs/heads/main"
@@ -586,15 +586,11 @@ def notice_start(event: str, root: Path, args: "list[str]") -> None:
 def notice_leftovers(event: str, root: Path, args: "list[str]") -> None:
     if not on_main(root):
         return
-    # main의 첫 부모 이력에 끝이 있는 브랜치는 아직 커밋이 없는 새 작업일 수 있어 뺀다.
-    line = set(git(root, "rev-list", "--first-parent", "HEAD").decode().split())
-    found = []
-    out = git(root, "for-each-ref", "--merged", "HEAD",
-              "--format=%(objectname)%00%(refname:lstrip=2)%00%(worktreepath)", "refs/heads")
-    for ref in out.decode("utf-8", "replace").splitlines():
-        sha, name, worktree = ref.split("\0")
-        if sha not in line and name != os.environ.get("UNIT_TASK_MERGING"):
-            found.append(name + (" (워크트리 %s)" % worktree if worktree else ""))
+    left = leftovers(root, (LOCAL_MAIN,))
+    if left is None:
+        raise RuntimeError("남은 브랜치를 조회하지 못했다")
+    found = [l.branch + (" (워크트리 %s)" % l.worktree if l.worktree else "") for l in left
+             if l.kind == "merged" and l.local and l.branch != os.environ.get("UNIT_TASK_MERGING")]
     if found:
         notice(event, "이미 머지된 브랜치가 남아 있다. 이 작업의 것이면 "
                + tool_command(root, "cleanup <브랜치>") + " 로 지운다.", found)
