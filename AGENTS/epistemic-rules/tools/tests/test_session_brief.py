@@ -235,8 +235,55 @@ class UnmergedBranchesTest(TempRepo):
         self.make_stale_main()
         _, text = run_main(str(self.root), "--no-audit", "--no-fetch")
         self.assertIn("로컬 main이 origin/main보다 2커밋 뒤다", text)
-        self.assertNotIn("feature/z", text)
+        self.assertNotIn("feature/z", text.split("## main에 머지되지 않은 브랜치")[1])
         self.assertNotIn("다른 곳에서 끝난 일", text)
+        # 끝났는데 남은 브랜치로 알리고, 로컬 main이 뒤진 동안에는 먼저 받으라고 한다.
+        section = text.split("## 머지됐는데 남은 브랜치\n")[1].split("\n## ")[0]
+        self.assertTrue(section.startswith("할 일: "))
+        self.assertIn(session_brief.LEFTOVER_BEHIND, section)
+        self.assertIn("- feature/z", section)
+
+    def found(self, *mains):
+        return [(l.kind, l.branch, l.local) for l in session_brief.leftovers(self.root, *mains)]
+
+    def test_leftovers(self):
+        self.make_stale_main()
+        git(self.root, "branch", "새-작업")
+        self.assertEqual(self.found(), [("merged", "feature/z", True)])
+        git(self.root, "branch", "작업\u3000하나", "feature/z")
+        self.assertEqual(self.found()[1:], [("merged", "작업\u3000하나", True)])
+        git(self.root, "branch", "-q", "-D", "작업\u3000하나")
+        self.assertEqual(self.found(("refs/heads/main",)), [])
+        # 원격 브랜치에 커밋이 더 있으면 끝난 것으로 보지 않는다.
+        git(self.root, "checkout", "-q", "--detach", "feature/z")
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "more")
+        git(self.root, "update-ref", "refs/remotes/origin/feature/z", "HEAD")
+        git(self.root, "checkout", "-q", "main")
+        self.assertEqual(self.found(), [])
+        git(self.root, "update-ref", "refs/remotes/origin/feature/z", "feature/z")
+        git(self.root, "branch", "-q", "-D", "feature/z")
+        self.assertEqual(self.found(), [("merged", "feature/z", False)])
+        self.assertIn("- feature/z (origin에만 있음)", run_main(str(self.root), "--no-audit", "--no-fetch")[1])
+
+    def test_leftovers_without_main(self):
+        git(self.root, "branch", "-q", "-m", "main", "trunk")
+        self.assertIsNone(session_brief.leftovers(self.root))
+
+    def test_gone_upstream(self):
+        for name in ("squashed", "no-upstream"):
+            git(self.root, "checkout", "-q", "-b", name, "main")
+            git(self.root, "commit", "-q", "--allow-empty", "-m", name)
+        git(self.root, "branch", "at-main", "main")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "remote", "add", "origin", "x")
+        for name in ("squashed", "at-main"):
+            git(self.root, "config", f"branch.{name}.remote", "origin")
+            git(self.root, "config", f"branch.{name}.merge", f"refs/heads/{name}")
+        self.assertEqual(self.found(), [("gone", "squashed", True)])
+        text = run_main(str(self.root), "--no-audit", "--no-fetch")[1]
+        self.assertIn("- squashed\n  - " + session_brief.GONE_NOTE, text)
+        self.assertEqual(text.count(session_brief.GONE_NOTE), 1)
+        self.assertNotIn("## 머지됐는데 남은 브랜치", text)
 
     def test_inherited_node_not_attributed_to_new_branch(self):
         self.make_stale_main()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""단위 작업의 기계적인 단계를 맡는다 (시작, 마감, 머지, 정리, main 직접 커밋 정정).
+"""단위 작업의 기계적인 단계를 맡는다 (시작, 마감, 머지, 정리, 남은 브랜치 조회, main 직접 커밋 정정).
 
 맡는 규칙: branch-strategy.md "작업 공간"과 "브랜치 네이밍 룰", unit-task-workflow.md의
 진입과 종료 흐름, unit-task-workflow/merge-types.md의 브랜치 관리자 타입과 직접 커밋 정정,
@@ -19,7 +19,12 @@ worklog의 task-tree.md 노드 표기와 삭제 규칙.
         주 워크트리의 main에 --no-ff로 머지하고 푸시한 뒤 cleanup을 한다. 브랜치 끝 커밋의 의미
         감사 trailer를 머지 커밋에 잇는다. 사용자가 머지를 결정했는지는 부르는 쪽이 확인한다.
     unit_task.py cleanup <브랜치>
-        main에 머지된 브랜치의 워크트리, 로컬 브랜치, origin 브랜치를 지운다.
+        main에 머지된 브랜치의 워크트리, 로컬 브랜치, origin 브랜치를 지운다. 폴더가 잠겨 워크트리
+        삭제가 멈췄던 것이면, 다시 실행할 때 남은 빈 폴더부터 지운다.
+    unit_task.py leftovers
+        현재 폴더가 속한 레포에서 작업이 끝났는데 남은 브랜치를 한 줄에 하나씩
+        `<종류><탭><브랜치><탭><워크트리 경로>`로 낸다. 종류는 merged(머지됐다)와 gone(머지되지
+        않았는데 상류 브랜치가 원격에서 사라졌다)이다. 읽기만 하고 fetch하지 않는다.
     unit_task.py fix-main <type> <설명> [--summary "<요약>"]
         main 끝에 이어진 직접 커밋을 정정한다. 푸시하지 않은 것은 작업 브랜치로 옮기고 로컬 main을
         되돌린다(origin/main이 있으면 거기에 맞춘다). 푸시한 것은 정정 머지 커밋을 만들어 두고
@@ -33,7 +38,7 @@ worklog의 task-tree.md 노드 표기와 삭제 규칙.
       git worktree remove처럼 확인 없이 함께 지워진다.
 
 종료 코드:
-    0  완료. start와 finish 밖에서는 아무것도 출력하지 않는다
+    0  완료. start, finish, leftovers 밖에서는 아무것도 출력하지 않는다
     1  멈춤. 이유와 다음에 칠 명령을 표준 오류로 낸다
     2  사용법 오류
 """
@@ -41,6 +46,7 @@ worklog의 task-tree.md 노드 표기와 삭제 규칙.
 import argparse
 import os
 import re
+import stat
 import subprocess
 import sys
 from datetime import datetime
@@ -52,7 +58,7 @@ from _setup_core import submodule_paths, toplevel  # noqa: E402
 from check_semantic_audit import KST, parse_condition  # noqa: E402
 from git_checks import changes, commits, direct_commit_allowed, load_config, rev  # noqa: E402
 from session_brief import (  # noqa: E402
-    GIT_ENV, LOCAL_MAIN, ORIGIN_MAIN, TASK_TREE_REL, git, origin_main_state,
+    GIT_ENV, LOCAL_MAIN, ORIGIN_MAIN, TASK_TREE_REL, git, leftovers, origin_main_state,
 )
 
 BRANCH_TYPES = ("feature", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci",
@@ -522,6 +528,57 @@ def merge(args) -> None:
     cleanup(args)
 
 
+def is_link(path: Path) -> bool:
+    """심볼릭 링크나 윈도우 정션인가. 3.12 전의 Python은 정션을 폴더로만 본다."""
+    info = os.lstat(path)
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def empty_folders(folder: Path) -> "list[Path] | None":
+    """폴더와 그 아래 폴더를 깊은 것부터 낸다. 파일이나 링크가 하나라도 있으면 None."""
+    if is_link(folder) or not folder.is_dir():
+        return None
+    found = []
+    for child in folder.iterdir():
+        inner = empty_folders(child)
+        if inner is None:
+            return None
+        found += inner
+    return [*found, folder]
+
+
+def orphan_folder(main: Path, branch: str) -> "Path | None":
+    """git의 워크트리 목록에서는 빠졌는데 남은 이 브랜치의 워크트리 폴더."""
+    if git(main, "check-ref-format", f"refs/heads/{branch}")[0] != 0:
+        raise Stop(f"{branch}는 브랜치 이름이 될 수 없다. 이름을 확인한다: git branch -a")
+    path = worktree_path(main, branch)
+    if not os.path.lexists(path) or any(path.resolve() == p.resolve() for p, _ in worktrees(main)):
+        return None
+    return path
+
+
+def remove_orphan(path: Path, main: Path) -> None:
+    require_outside(path, main)
+    try:
+        folders = empty_folders(path)
+        if folders is None:
+            raise Stop(f"워크트리 목록에서 빠진 폴더에 파일이나 링크가 남아 있다. 필요 없는 것이면 직접 지운 뒤 같은 명령을 다시 실행한다: {path.as_posix()}")
+        for folder in folders:
+            folder.rmdir()
+    except OSError as exc:
+        raise Stop(f"남은 폴더를 지우지 못했다. 폴더를 연 프로그램을 닫고 같은 명령을 다시 실행한다: {path.as_posix()}\n{exc}")
+
+
+def show_leftovers(args) -> None:
+    root = toplevel(Path.cwd())
+    found = leftovers(root) if root else None
+    if found is None:
+        raise Stop("남은 브랜치를 판정하지 못했다. main이나 origin/main이 있는 레포 안인지 확인한다: git branch -a")
+    for item in found:
+        print(item.kind, item.branch, item.worktree, sep="\t")
+
+
 def cleanup(args) -> None:
     main = main_root()
     branch = args.branch
@@ -531,7 +588,8 @@ def cleanup(args) -> None:
     origin = has_origin(main)
     remote_tip = act(main, "ls-remote", "origin", ref).partition("\t")[0] if origin else ""
     tip = rev(main, ref)
-    if not tip and not remote_tip:
+    orphan = orphan_folder(main, branch)
+    if not tip and not remote_tip and not orphan:
         raise Stop(f"{branch}가 로컬에도 origin에도 없다. 이름을 확인한다: git branch -a")
     pull = f'원격에서 머지했으면 main을 받고 다시 실행한다: git -C "{main.as_posix()}" pull --no-rebase origin main'
     for name, commit in ((branch, tip), (f"origin의 {branch}", remote_tip)):
@@ -549,7 +607,11 @@ def cleanup(args) -> None:
             try:
                 act(main, "worktree", "remove", *force, str(path))
             except Stop as exc:
-                raise Stop(f"{exc}\n폴더를 연 프로그램을 닫는다. 워크트리 목록에서 이미 빠졌으면 남은 폴더는 직접 지운다: {path.as_posix()}")
+                raise Stop(f"{exc}\n폴더를 연 프로그램을 닫고 다음을 실행한다: unit_task.py cleanup {branch}\n"
+                           f"그 뒤에도 폴더가 남으면 직접 지운다: {path.as_posix()}")
+    if orphan:
+        remove_orphan(orphan, main)
+    if tip:
         # -d는 main이 아니라 상류 브랜치와 비교한다. main에 머지됐음은 위에서 확인했다.
         act(main, "branch", "-q", "-D", branch)
     if remote_tip:
@@ -601,7 +663,7 @@ def fix_main(args) -> None:
 def main(argv: "list[str] | None" = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     parser = argparse.ArgumentParser(description="단위 작업의 기계적인 단계를 맡는다.")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, func in (("start", start), ("fix-main", fix_main)):
@@ -625,6 +687,7 @@ def main(argv: "list[str] | None" = None) -> int:
         if func is merge:
             sub.add_argument("--summary", required=True)
             sub.add_argument("--body-file")
+    commands.add_parser("leftovers").set_defaults(func=show_leftovers)
     args = parser.parse_args(argv)
     if args.command == "start" and (not args.node.strip() or "\n" in args.node or args.parent and not args.new):
         parser.error("--node는 비지 않은 한 줄로 적고, --parent는 --new와 함께 쓴다.")

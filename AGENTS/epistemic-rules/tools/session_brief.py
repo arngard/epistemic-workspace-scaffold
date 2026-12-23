@@ -24,11 +24,13 @@ EPISTEMIC_AUDIT_TOOLS에 이 도구 폴더), 표준 출력의 텍스트를 "확�
 늘어도 판정 절이 요약 상한 밖으로 밀려나지 않게 한다. 계약은
 session-brief-extensions.md에 있다.
 
+머지됐는데 남은 브랜치 절은 그런 브랜치가 있을 때만 두고 MAX_LEFTOVERS개까지 적는다.
+
 주기 작업 절은 STATUS에 의미 감사 밖의 행이 있을 때만 두고, 행마다 마지막 수행 시각과
 주기 조건 문구를 낸다. 조건은 말로 적혀 있어 넘겼는지는 세션이 판단한다.
 
 절의 순서: 인스턴스 확장 절과 현재 작업 절을 맨 앞에 두고, 이어서 짧고 판정이 걸린 절(형식 감사, 의미 감사 판정, 주기 작업, reference 미처리,
-워크트리, 머지 전 브랜치)을 앞에, 길어질 수 있는 최근 머지 문서 목록을 끝에
+워크트리, 머지됐는데 남은 브랜치, 머지 전 브랜치)을 앞에, 길어질 수 있는 최근 머지 문서 목록을 끝에
 둔다. 출력이 MAX_CHARS를 넘어 끝에서 자를 때 판정이 먼저 빠지지 않게 하려는
 것이다. 최근 머지 한 건의 문서는 MAX_DOCS_PER_MERGE개까지만 적고 남은 개수와
 전체 목록을 보는 git 명령을 적는다.
@@ -410,6 +412,49 @@ def unmerged_branches(
         if texts is not None and is_finished(root, commit):
             texts.append(FINISHED_NOTE)
         result.append((name, texts, remote_failed))
+    return result
+
+
+class Leftover(NamedTuple):
+    kind: str  # merged(머지됐다) 또는 gone(머지되지 않았는데 상류 브랜치가 원격에서 사라졌다)
+    branch: str  # origin에만 있어도 origin/ 없이 적는다. unit_task.py cleanup이 받는 이름이다
+    worktree: str
+    local: bool
+
+
+def leftovers(root: Path, mains: "tuple[str, ...]" = (LOCAL_MAIN, ORIGIN_MAIN)) -> "list[Leftover] | None":
+    """작업이 끝났는데 남은 브랜치. mains 가운데 있는 것을 기준으로 하고, 하나도 없거나 조회가 실패하면 None.
+
+    로컬과 origin 어느 쪽에든 머지되지 않은 커밋이 있으면 merged로 보지 않는다. 끝이 모두 main의
+    첫 부모 이력에 있는 브랜치는 아직 커밋이 없는 새 작업일 수 있어 뺀다.
+    """
+    code, out = git(root, "for-each-ref", "--format=%(refname)%00%(objectname)%00%(upstream:track)%00%(worktreepath)",
+                    "refs/heads", "refs/remotes/origin")
+    if code != 0:
+        return None
+    refs = {ref: rest for ref, *rest in (l.split("\0") for l in out.split("\n") if l)}
+    bases = [m for m in mains if m in refs]
+    merged, line = set(), set()
+    for base in bases:
+        for found, args in ((merged, ("for-each-ref", "--merged", base, "--format=%(refname)")),
+                            (line, ("rev-list", "--first-parent", base))):
+            code, out = git(root, *args)
+            if code != 0:
+                return None
+            found.update(out.split("\n"))  # 브랜치 이름에는 유니코드 공백이 들 수 있다
+    if not bases:
+        return None
+    result = []
+    names = {ref.replace(ORIGIN_REFS, "", 1) if ref.startswith(ORIGIN_REFS) else ref[len(HEAD_REFS):] for ref in refs}
+    for name in sorted(names - {"main", "HEAD"}):
+        local = HEAD_REFS + name
+        tips = [ref for ref in (local, ORIGIN_REFS + name) if ref in refs]
+        _, track, worktree = refs.get(local, ("", "", ""))
+        if merged.issuperset(tips):
+            if any(refs[ref][0] not in line for ref in tips):
+                result.append(Leftover("merged", name, worktree, local in refs))
+        elif track == "[gone]" and local not in merged:
+            result.append(Leftover("gone", name, worktree, True))
     return result
 
 
@@ -891,6 +936,13 @@ BRANCH_TODO = (
     "아래 작업을 새로 시작하지 않는다. 진행 노드가 없는 브랜치는 그 첫 커밋을 본다. 이어받는 작업이면 그 브랜치의 "
     "워크트리에서(없으면 다시 만든다) 열린 PR의 리뷰 상태와 마지막 커밋을 보고 잇고, 아니면 건드리지 않는다."
 )
+LEFTOVER_TODO = (
+    "작업이 끝난 브랜치다. 다른 세션이 만든 것이므로 사용자에게 알리고, 정리하라는 것만 "
+    "`unit_task.py cleanup <브랜치>`로 지운다."
+)
+LEFTOVER_BEHIND = "로컬 main이 origin/main보다 뒤다. 정리하기 전에 주 워크트리에서 `git pull --no-rebase origin main`을 실행한다."
+GONE_NOTE = "원격에서 사라졌다. 스쿼시로 머지됐는지, 머지 없이 지워졌는지 확인한다."
+MAX_LEFTOVERS = 10
 AUDIT_TODO = (
     "위반(VIOLATION)은 묻지 않고 착수 전에 고치고, 그 자리에서 고칠 수 없으면 이유를 적어 작업 트리에 올린다. "
     "reference 색인 경고(WARNING)는 원본이 사라졌는지 확인한다."
@@ -1007,10 +1059,23 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
 
     main_ok = has_main(root)
     branch_lines = ["fetch 생략(--no-fetch)" if args.no_fetch else fetch(root)]
+    origin_main, behind = origin_main_state(root) if main_ok else (None, None)
+    left = leftovers(root)
+    done = [l for l in left or [] if l.kind == "merged"]
+    if left is None:
+        sections.append(("머지됐는데 남은 브랜치", failed("남은 브랜치 조회")))
+    elif done:
+        lines = [f"- {l.branch}" + (f" (워크트리 {l.worktree})" if l.worktree else "" if l.local else " (origin에만 있음)")
+                 for l in done[:MAX_LEFTOVERS]]
+        if len(done) > MAX_LEFTOVERS:
+            lines.append(f"- 외 {len(done) - MAX_LEFTOVERS}개. 전체는 `unit_task.py leftovers`로 본다.")
+        if behind:
+            lines.insert(0, LEFTOVER_BEHIND)
+        sections.append(("머지됐는데 남은 브랜치", todo(True, LEFTOVER_TODO, lines)))
+    gone = {l.branch for l in left or [] if l.kind == "gone"}
     if not main_ok:
         branch_lines += failed("로컬 main 브랜치가 없어 머지 전 브랜치를 판정하지 못했다")
     else:
-        origin_main, behind = origin_main_state(root)
         if origin_main is None and behind is None:
             branch_lines += failed("origin/main 조회. 아래 브랜치 판정은 로컬 main 기준이다")
         elif behind is None:
@@ -1026,6 +1091,8 @@ def brief(root: Path, args: argparse.Namespace, audit: "ToolRun | None") -> str:
         branch_lines = todo(bool(branches), BRANCH_TODO, branch_lines)
         for name, nodes, remote_failed in branches or []:
             branch_lines.append(f"- {name}")
+            if name in gone:
+                branch_lines.append(f"  - {GONE_NOTE}")
             if remote_failed:
                 branch_lines.append(f"  - 수집 실패: git diff origin/main...{name.split(', ')[0]} -- {TASK_TREE_REL}. 아래 노드는 로컬 main 기준이다")
             if nodes is None:

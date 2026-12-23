@@ -388,6 +388,81 @@ class CleanupTest(Base):
         self.assertIn(branch, self.branches(self.tmp / "origin.git"))
         self.assertTrue(path.exists())
 
+    def orphan(self):
+        """머지됐고 워크트리는 git 목록에서 빠졌는데 빈 폴더만 남은 상태."""
+        branch, path = self.finished()
+        self.git(self.root, "merge", "-q", "--no-ff", "-m", "m", branch)
+        self.git(self.root, "push", "-q", "origin", "main")
+        self.git(self.root, "worktree", "remove", str(path))
+        (path / "하위" / "빈").mkdir(parents=True)
+        return branch, path
+
+    def test_orphan_folder(self):
+        branch, path = self.orphan()
+        self.run_tool("cleanup", branch, cwd=path / "하위", code=1)
+        kept = path / "하위" / "남음.txt"
+        kept.write_bytes(b"x")
+        self.assertIn("남아 있다", self.run_tool("cleanup", branch, code=1))
+        self.assertTrue(kept.exists())
+        self.assertIn(branch, self.branches())
+        kept.unlink()
+        self.run_tool("cleanup", branch)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.branches(), ["main"])
+        # 브랜치가 이미 없어도 빈 폴더를 지우고, 폴더도 없으면 잘못된 이름으로 본다.
+        path.mkdir()
+        self.run_tool("cleanup", branch)
+        self.assertFalse(path.exists())
+        self.run_tool("cleanup", branch, code=1)
+        self.run_tool("cleanup", "..\\x", code=1)
+
+    def test_orphan_with_link(self):
+        branch, path = self.orphan()
+        target = self.tmp / "밖"
+        (target / "빈").mkdir(parents=True)
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(path / "링크"), str(target)], check=True, capture_output=True)
+        else:
+            os.symlink(target, path / "링크")
+        self.run_tool("cleanup", branch, code=1)
+        self.assertTrue((target / "빈").is_dir())
+
+    @unittest.skipUnless(os.name == "nt", "쓰고 있는 폴더를 지우지 못하는 것은 윈도우뿐이다")
+    def test_locked_folder_resumes(self):
+        branch, path = self.finished()
+        holder = subprocess.Popen([sys.executable, "-c", "input()"], cwd=path, stdin=subprocess.PIPE)
+        try:
+            self.assertIn("cleanup " + branch, self.run_tool("merge", branch, "--summary", "요약", code=1))
+            self.run_tool("cleanup", branch, code=1)
+            self.assertIn(branch, self.branches())
+        finally:
+            holder.communicate(b"\n")
+        self.run_tool("cleanup", branch)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.branches(), ["main"])
+
+    def test_folder_used_by_other_branch(self):
+        branch, path = self.finished()
+        self.git(self.root, "merge", "-q", "--no-ff", "-m", "m", branch)
+        self.git(self.root, "push", "-q", "origin", "main")
+        self.git(path, "switch", "-q", "-c", "other")
+        self.run_tool("cleanup", branch)
+        self.assertTrue((path / TREE).is_file())
+        self.assertEqual(self.branches(), ["main", "other"])
+
+    def test_leftovers(self):
+        self.assertEqual(self.run_tool("leftovers"), "")
+        branch, path = self.finished()
+        self.assertEqual(self.run_tool("leftovers", cwd=path), "")
+        self.git(self.root, "merge", "-q", "--no-ff", "-m", "m", branch)
+        self.assertEqual(self.run_tool("leftovers", cwd=path), "merged\t%s\t%s\n" % (branch, path.as_posix()))
+        raw = subprocess.run([sys.executable, "-B", os.path.join(TOOLS, "unit_task.py"), "leftovers"],
+                             cwd=self.root, env=self.env, capture_output=True).stdout
+        self.assertNotIn(b"\r", raw)
+        self.git(self.root, "switch", "-q", "--detach")
+        self.assertIn(branch, self.run_tool("leftovers"))
+        self.run_tool("leftovers", cwd=self.tmp, code=1)
+
     def test_submodule(self):
         self.git(self.tmp, "init", "-q", "src")
         self.write("a.txt", "a", self.tmp / "src")
