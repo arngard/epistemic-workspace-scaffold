@@ -3,6 +3,7 @@
 
 stop: 응답이 끝날 때, 현재 브랜치가 main이 아니고 커밋하지 않은 변경이나 원격에 없는 커밋이
 있으면 모델 문맥에 한 줄을 넣는다(hookSpecificOutput.additionalContext). 응답을 막지 않는다.
+--continue를 주면 decision: block으로 내어 응답을 한 번 잇게 한다. 문맥에만 넣는 길이 없는 Codex용이다.
 맡는 규칙: 의미가 나뉘는 작업이 끝날 때마다 작업 브랜치에 커밋하고 푸시한다
 (AGENTS/epistemic-rules/workflow.md "단위 작업").
 
@@ -15,7 +16,7 @@ stop: 응답이 끝날 때, 현재 브랜치가 main이 아니고 커밋하지 �
   HEAD에서는 아무것도 내지 않는다.
 
 입력: 표준 입력의 JSON. cwd를 읽는다.
-사용법: agent_hook.py stop
+사용법: agent_hook.py stop [--continue]
 
 종료 코드: 늘 0. 입력 오류나 사용법 오류에도 0이다. 응답 종료 훅에서 2는 응답을 막는 뜻이다.
 """
@@ -29,6 +30,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_brief import git  # noqa: E402
 
 NOTICE_NAME = "epistemic-stop-notice"
+USAGE = "사용법: agent_hook.py stop [--continue]"
+USES = (["stop"], ["stop", "--continue"])
 
 
 def stop(event: dict) -> "str | None":
@@ -63,13 +66,15 @@ def stop(event: dict) -> "str | None":
 
 def main(argv: "list[str]") -> int:
     try:
-        if argv != ["stop"]:
-            raise ValueError("사용법: agent_hook.py stop")
+        if argv not in USES:
+            raise ValueError(USAGE)
         text = stop(json.loads(sys.stdin.buffer.read().decode("utf-8")))
-        if text:
+        if text and "--continue" in argv:
+            print(json.dumps({"decision": "block", "reason": f"{text} 할 것이 없으면 이미 낸 답을 되풀이하지 말고 한 줄로 끝낸다."}))
+        elif text:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": text}}))
     except Exception as exc:  # noqa: BLE001 - 훅의 오류가 응답을 막거나 화면을 어지럽히지 않게 한다
-        if argv != ["stop"]:
+        if argv not in USES:
             print(exc, file=sys.stderr)
     return 0
 
