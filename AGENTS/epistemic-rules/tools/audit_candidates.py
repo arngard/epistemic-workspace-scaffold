@@ -10,7 +10,7 @@ collect: 후보를 규칙별로 모아 그 워크트리의 git 폴더 안 REPORT
 도구가 거의 잡지 못하므로 감사자가 따로 읽어 찾는다.
 - 규칙을 고를 때 쓰지 않은 처음 보는 레포에서는 확정될 위반의 일부만 짚는다. 감사 범위를 정하는 보조다.
 - 대상은 형식 감사와 같은 문서(_audit_core.iter_md_files)에서 상류 묶음과 생성 색인을 뺀 것이다.
-  동결 문서(date closed)는 출처 절만 본다. 직전 클린 커밋이 있으면 그 뒤에 바뀐 문서에서만 후보를
+  동결 문서(date closed)는 출처 표기만 본다. 직전 클린 커밋이 있으면 그 뒤에 바뀐 문서에서만 후보를
   내고, 없으면 전체를 본다. STATUS, 작업 트리의 노드, 브랜치 규칙은 늘 전체를 본다.
 - 이력의 범위는 직전 감사가 본 커밋(check_semantic_audit.audited_base) 뒤, 없으면 상류(upstream/main)와 갈라진 뒤다. 둘 다 없으면
   이력 전체를 보고 바뀐 문서 목록은 내지 않는다.
@@ -32,10 +32,12 @@ close: 감사와 발견의 처리를 마친 뒤 부른다. worklog/STATUS.md에�
 
 import argparse
 import fnmatch
+import posixpath
 import re
 import sys
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _audit_core import (  # noqa: E402
@@ -57,6 +59,12 @@ QUERY_TIMEOUT = 120
 MAX_PER_RULE = 200
 CLOSED_RE = re.compile(field_key_pattern("date closed") + r"[ \t]*\S", re.MULTILINE)
 SOURCE_SECTIONS = ("출처", "근거 자료", "참고", "정한 주체와 시점")
+# 절 밖의 출처 표기: 외부 주소, 자료 폴더의 링크, 링크할 수 없는 대상을 글로 적은 ref:, 출처를 밝힌 문장
+# ("출처: ...", "출처는 ...이다"), 표의 출처 열. "출처는 확인되지 않는다" 같은 부정문과 같은 문서의 절을 가리킨 ref:는 뺀다.
+SOURCE_RE = re.compile(
+    rf"https?://|\]\((?:\.\./)+{REFERENCE_DIR}/|\bref: (?!아래 |위 )[^\[)]+(?:\)|$)"
+    r"|출처(?::|는) (?![^.]*(?:않|못|없|불명|미상))|\|\s*(?:출처|원천)\s*\|")
+NOT_SOURCE_RE = re.compile(r"`[^`]*`|\b(?:see|sub): (?:[^\[;()]*" + LINK_RE.pattern + r")+")
 DATE = r"\d{4}-\d{2}-\d{2}"
 DATE_ERE = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
 HISTORY_WORDS = (
@@ -215,9 +223,32 @@ def unfilled(docs: "list[Doc]") -> "list[str]":
     return found
 
 
-def missing_sources(docs: "list[Doc]") -> "list[str]":
-    return [doc.rel for doc in docs if doc.category == "knowledge" and not doc.norm
-            and "출처" not in {section for _, section, _ in doc.lines}]
+def has_source(doc: Doc) -> bool:
+    """문서 안에 출처 절이나 출처 표기가 있다. see:와 sub:로 단 링크는 출처로 보지 않는다."""
+    return any("출처" in section or SOURCE_RE.search(NOT_SOURCE_RE.sub("", line)) for _, section, line in doc.lines)
+
+
+def missing_sources(every: "list[Doc]", docs: "list[Doc]") -> "list[str]":
+    """docs 가운데 출처를 스스로도, 상위나 하위 문서로도 밝히지 않은 지식 문서.
+
+    상위 문서(X.md)에 출처가 있으면 그 폴더의 하위 문서(X/Y.md)는 뺀다. 날짜 프리픽스 문서는 따로 선 기록이라
+    빼지 않는다. 자기 이름의 폴더를 링크하고 그 안에 출처가 있는 문서가 있으면 출처를 하위 문서에 맡긴 것으로 본다.
+    shortcut: 상위나 하위의 출처가 이 문서의 사실까지 덮는지는 보지 않는다. 가려진 누락이 드러나면 좁힌다.
+    """
+    sourced = {d.rel for d in every if d.category == "knowledge" and not d.norm and has_source(d)}
+    folders = {str(p) for rel in sourced for p in PurePosixPath(rel).parents}
+
+    def delegated(doc: Doc) -> bool:
+        for target in LINK_RE.findall(doc.body):
+            link = PurePosixPath(posixpath.normpath(
+                posixpath.join(posixpath.dirname(doc.rel), nfc(unquote(target)))))
+            if any(p.name == nfc(doc.path.stem) and str(p) in folders for p in (link, *link.parents)):
+                return True
+        return False
+
+    return [doc.rel for doc in docs if doc.category == "knowledge" and not doc.norm and doc.rel not in sourced
+            and (doc.dated or not any(f"{p}.md" in sourced for p in PurePosixPath(doc.rel).parents))
+            and not delegated(doc)]
 
 
 def broken_links(docs: "list[Doc]") -> "list[str]":
@@ -341,7 +372,7 @@ def candidates(root: Path) -> "list[tuple[str, list[str]]]":
         ("미결이라는 서술", matches(docs, OPEN_RE)),
         ("없는 파일을 가리키는 문장", missing_files(root, [d for d in docs if not d.dated])),
         ("채우지 않은 상류 문구", unfilled(docs)),
-        ("출처 절이 없는 지식 문서", missing_sources([d for d in every if d.rel in fresh])),
+        ("출처 표기가 없는 지식 문서", missing_sources(every, [d for d in every if d.rel in fresh])),
     ]
     for name, categories, pattern in CATEGORY_RULES:
         result.append((name, matches([d for d in docs if d.category in categories and not d.norm], pattern, True)))

@@ -138,7 +138,7 @@ class CandidatesTest(unittest.TestCase):
                                                 "## 참고\n\n- [a](s.md)\n- ref: [b](s.md)\n")
         self.write(ES + "strategy/plan.md", HEAD + "## 1단계\n\n2단계로 간다.\n")
         self.commit()
-        self.assertEqual(self.found("출처 절이"), [ES + "knowledge/fact.md"])
+        self.assertEqual(self.found("출처 표기가"), [ES + "knowledge/fact.md"])
         self.assert_lines("미결이라는", ES + "strategy/s.md:6")
         self.assert_lines("다른 문서에 옮겨", ES + "strategy/s.md:6")
         self.assert_lines("깨진 링크", ES + "strategy/s.md:7")
@@ -149,7 +149,46 @@ class CandidatesTest(unittest.TestCase):
         self.commit()
         self.assertEqual(self.found("지식 문서의 판단"), [])
         self.assertEqual(self.found("미결이라는"), [])
-        self.assertEqual(self.found("출처 절이"), [ES + "knowledge/2026-01-01 옛 조사.md"])
+        self.assertEqual(self.found("출처 표기가"), [ES + "knowledge/2026-01-01 옛 조사.md"])
+
+    def test_document_with_source_is_not_candidate(self):
+        for name, body in {
+                "절": "## 출처, 참고\n\n- 사람의 발언\n",
+                "참조 줄": "- ref: [원문](../../reference/자료/원문.md)\n",
+                "글로 적은 참조": "값은 3이다 (ref: 제조사 문의 답변 2026-01-01).\n",
+                "인라인 링크": "값은 [공식 문서](https://example.com)에 있다.\n",
+                "문장": "수치의 출처는 제조사 설명서다.\n",
+                "표": "| 값 | 출처 |\n|---|---|\n| 3 | 제조사 설명서 |\n",
+                "see 뒤의 링크": "(see: [옆](표.md))를 [원문](../../reference/자료/원문.md)에서 읽었다.\n"}.items():
+            self.write(f"{ES}knowledge/{name}.md", HEAD + body)
+        self.commit()
+        self.assertEqual(self.found("출처 표기가"), [])
+
+    def test_document_without_source_is_candidate(self):
+        bodies = {
+            "1 see": "- see: [옆](a.md), [자료](../../reference/자료/원문.md)\n",
+            "2 내부 참조": "- ref: [개념](../ontology/entity/개념.md)\n",
+            "3 코드": "`https://example.com`을 부른다.\n",
+            "4 부정문": "수치의 출처는 확인되지 않는다.\n",
+            "5 같은 문서": "값은 3이다 (ref: 아래 측정 절).\n"}
+        for name, body in bodies.items():
+            self.write(f"{ES}knowledge/{name}.md", HEAD + body)
+        self.commit()
+        self.assertEqual(sorted(self.found("출처 표기가")), [f"{ES}knowledge/{name}.md" for name in bodies])
+
+    def test_source_in_parent_or_child_document(self):
+        source = HEAD + "## 출처\n\n- 자료\n"
+        self.write(ES + "knowledge/가 나.md", source)
+        self.write(ES + "knowledge/가 나/세부.md", HEAD + "사실이다.\n")
+        self.write(ES + "knowledge/가 나/2026-01-01 관찰.md", HEAD + "사실이다.\n")
+        self.write(ES + "knowledge/다 라.md", HEAD + "[하위](묶음/다%20라/)에 나눈다.\n")
+        self.write(ES + "knowledge/묶음/다 라/하나.md", source)
+        self.write(ES + "knowledge/묶음/다 라/둘.md", HEAD + "사실이다.\n")
+        self.write(ES + "knowledge/마.md", HEAD + "[하위](마/하나.md)에 나눈다.\n")
+        self.write(ES + "knowledge/마/하나.md", HEAD + "사실이다.\n")
+        self.commit()
+        self.assertEqual(sorted(self.found("출처 표기가")), sorted(ES + "knowledge/" + name for name in (
+            "가 나/2026-01-01 관찰.md", "묶음/다 라/둘.md", "마.md", "마/하나.md")))
 
     def test_scope_after_clean_commit(self):
         self.write("reference/자료/원본.txt", "가\n")
@@ -181,7 +220,7 @@ class CandidatesTest(unittest.TestCase):
         self.write(ES + "strategy/changed.md", HEAD + "미결이다.\n")
         self.commit()
         self.assert_lines("미결이라는", ES + "strategy/changed.md:6")
-        self.assertEqual(self.found("출처 절이"), [])
+        self.assertEqual(self.found("출처 표기가"), [])
         self.assertEqual(len(self.found("남아 있는")), 1)
         self.assert_lines("기준 시각보다", f"{STATUS}:6")
 
