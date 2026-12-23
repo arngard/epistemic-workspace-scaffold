@@ -151,14 +151,23 @@ class StopTest(unittest.TestCase):
         config = json.loads((HOOK.parents[3] / ".codex/hooks.json").read_text(encoding="utf-8"))["hooks"]
         handlers = [group["hooks"][0] for group in config["SessionStart"] + config["Stop"]]
         self.assertEqual(len(handlers), 3)
-        sub = self.root / "하위"
+        # PowerShell 5.1은 대괄호가 든 폴더에서 시작 위치를 옮긴다. Git Bash는 그런 경로를 Windows 경로로 바꾸지 못해 뺀다.
+        sub = self.root / "하위 [a]"
+        plain = self.root / "하위"
+        plain.mkdir()
         sub.mkdir()
+        # 앞선 후보가 실행되지 않거나, 출력을 내고 실패해도 다음 후보로 넘어가야 한다.
+        broken = [self.base / "깨진1", self.base / "깨진2"]
+        for folder in broken:
+            folder.mkdir()
+        (broken[0] / "python3").write_text("not a program", encoding="utf-8")
+        (broken[1] / "python3.bat").write_text("@echo shim message\r\n@exit /b 1\r\n", encoding="utf-8")
         (self.root / "a.md").write_text("가", encoding="utf-8")
         event = json.dumps({"cwd": str(sub)}).encode("utf-8")
         tools = sorted({os.path.dirname(shutil.which(n)) for n in ("bash", "git") if shutil.which(n)})
 
         def run(shell, command, *path):
-            proc = subprocess.run([*shell, command], input=event, cwd=sub, capture_output=True,
+            proc = subprocess.run([*shell, command], input=event, cwd=plain if shell[0] == bash else sub, capture_output=True,
                                   env=dict(self.env, PATH=os.pathsep.join([*path, *tools])))
             self.assertEqual((proc.returncode, proc.stderr), (0, b""), (shell, command))
             return proc.stdout.decode("utf-8", "replace")
@@ -176,7 +185,10 @@ class StopTest(unittest.TestCase):
                 outs = [run(shell, h[key]) for h in handlers]
                 self.assertTrue(all("Python 3.9+ not found" in out for out in outs[:2]), outs)
                 self.assertEqual(outs[2], "")
-            (self.root / f"{number}.md").write_text("가", encoding="utf-8")  # 셸마다 새 상태여야 다시 알린다
+            for index, folder in enumerate(broken):
+                (self.root / f"{number}-{index}.md").write_text("가", encoding="utf-8")  # 새 상태여야 다시 알린다
+                self.assertEqual(json.loads(run(shell, handlers[2][key], str(folder), python))["decision"], "block")
+            (self.root / f"{number}.md").write_text("가", encoding="utf-8")
             start, compact, stop = (json.loads(run(shell, h[key], python)) for h in handlers)
             for out in (start, compact):
                 self.assertIn("세션 시작 요약: 레포", out["hookSpecificOutput"]["additionalContext"])
