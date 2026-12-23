@@ -16,7 +16,7 @@ description: 상류 도구마다 언제 어떤 명령을 쓰는지의 목록과 
 | 언제 | 도구 | 관련 규범 |
 |------|------|------|
 | 세션을 시작할 때(훅이 돌린다) | [session_brief.py](tools/session_brief.py) `.` | [session-brief-extensions.md](session-brief-extensions.md) |
-| 단위 작업의 시작, 마감, 머지, 정리, main 직접 커밋 정정 | [unit_task.py](tools/unit_task.py) `start`, `finish`, `merge`, `cleanup`, `fix-main` | [unit-task-workflow.md](unit-task-workflow.md) |
+| 단위 작업의 시작, 마감, 머지, 정리, 남은 브랜치 조회, main 직접 커밋 정정 | [unit_task.py](tools/unit_task.py) `start`, `finish`, `merge`, `cleanup`, `leftovers`, `fix-main` | [unit-task-workflow.md](unit-task-workflow.md) |
 | 형식 감사의 결과를 직접 볼 때 | [audit.py](tools/audit.py) `.` | 아래 "기계 감사 스크립트" |
 | 의미 감사의 후보를 모으고 마감할 때 | [audit_candidates.py](tools/audit_candidates.py) `collect .`, `close .` | [epistemic-auditor.md](agent-roles/epistemic-auditor.md) |
 | 의미 감사가 필요한지 볼 때(요약이 돌린다) | [check_semantic_audit.py](tools/check_semantic_audit.py) `.` | [epistemic-auditor.md](agent-roles/epistemic-auditor.md) "호출 시점" |
