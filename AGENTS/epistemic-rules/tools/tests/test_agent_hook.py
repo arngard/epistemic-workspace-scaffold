@@ -130,6 +130,58 @@ class StopTest(unittest.TestCase):
             self.assertEqual(run(), b"")
         self.assertEqual(json.loads(run(python))["hookSpecificOutput"]["hookEventName"], "Stop")
 
+    def test_continue_blocks_once(self):
+        (self.root / "a.md").write_text("가", encoding="utf-8")
+        event = {"cwd": str(self.root)}
+        body = json.loads(self.run_hook(json.dumps(event).encode(), ("stop", "--continue"))[0])
+        self.assertEqual(body["decision"], "block")
+        self.assertIn("커밋하지 않은 파일 1개", body["reason"])
+        self.assertEqual(self.run_hook(json.dumps(event).encode(), ("stop", "--continue")), ("", b""))
+
+    def test_shipped_codex_commands(self):
+        """출고 .codex/hooks.json: 하위 폴더에서 열어도 레포의 스크립트를 부르고, 스크립트나 Python이 없어도 0으로 끝난다.
+
+        Codex는 종료 코드 2를 답을 이어 가라는 뜻으로 읽어, 0이 아니면 응답이 끝없이 되풀이될 수 있다.
+        """
+        bash = shutil.which("bash")
+        shells = [] if not bash or bash.lower().endswith("system32\\bash.exe") else [([bash, "-c"], "command")]
+        if os.name == "nt":
+            shells += [([p, "-NoProfile", "-Command"], "commandWindows")
+                       for p in map(shutil.which, ("powershell", "pwsh")) if p]
+        config = json.loads((HOOK.parents[3] / ".codex/hooks.json").read_text(encoding="utf-8"))["hooks"]
+        handlers = [group["hooks"][0] for group in config["SessionStart"] + config["Stop"]]
+        self.assertEqual(len(handlers), 3)
+        sub = self.root / "하위"
+        sub.mkdir()
+        (self.root / "a.md").write_text("가", encoding="utf-8")
+        event = json.dumps({"cwd": str(sub)}).encode("utf-8")
+        tools = sorted({os.path.dirname(shutil.which(n)) for n in ("bash", "git") if shutil.which(n)})
+
+        def run(shell, command, *path):
+            proc = subprocess.run([*shell, command], input=event, cwd=sub, capture_output=True,
+                                  env=dict(self.env, PATH=os.pathsep.join([*path, *tools])))
+            self.assertEqual((proc.returncode, proc.stderr), (0, b""), (shell, command))
+            return proc.stdout.decode("utf-8", "replace")
+
+        python = os.path.dirname(sys.executable)
+        for shell, key in shells:
+            outs = [run(shell, h[key], python) for h in handlers]
+            self.assertTrue(all("script not found" in out for out in outs[:2]), outs)
+            self.assertEqual(outs[2], "")
+        shutil.copytree(HOOK.parent, self.root / "AGENTS/epistemic-rules/tools",
+                        ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        bare = not any(shutil.which(n, path=os.pathsep.join(tools)) for n in ("python3", "python", "py"))
+        for number, (shell, key) in enumerate(shells):
+            if bare:
+                outs = [run(shell, h[key]) for h in handlers]
+                self.assertTrue(all("Python 3.9+ not found" in out for out in outs[:2]), outs)
+                self.assertEqual(outs[2], "")
+            (self.root / f"{number}.md").write_text("가", encoding="utf-8")  # 셸마다 새 상태여야 다시 알린다
+            start, compact, stop = (json.loads(run(shell, h[key], python)) for h in handlers)
+            for out in (start, compact):
+                self.assertIn("세션 시작 요약: 레포", out["hookSpecificOutput"]["additionalContext"])
+            self.assertEqual(stop["decision"], "block")
+
 
 if __name__ == "__main__":
     unittest.main()
