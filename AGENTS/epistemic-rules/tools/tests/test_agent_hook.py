@@ -186,6 +186,8 @@ class StopTest(unittest.TestCase):
                 self.assertTrue(all("Python 3.9+ not found" in out for out in outs[:2]), outs)
                 self.assertEqual(outs[2], "")
             for index, folder in enumerate(broken):
+                if index == 0 and shell[0] != bash:
+                    continue  # PowerShell은 확장자 없는 파일을 Windows에 넘겨 "연결 프로그램" 창을 띄운다
                 (self.root / f"{number}-{index}.md").write_text("가", encoding="utf-8")  # 새 상태여야 다시 알린다
                 self.assertEqual(json.loads(run(shell, handlers[2][key], str(folder), python))["decision"], "block")
             (self.root / f"{number}.md").write_text("가", encoding="utf-8")
