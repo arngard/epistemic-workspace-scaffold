@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-23
+date modified: 2026-12-25
 tags: [규칙, epistemic-rules]
 ---
 
@@ -21,4 +21,4 @@ tags: [규칙, epistemic-rules]
 
 - 긴 보고는 결론과 사용자가 취할 조치를 앞에, 답을 받아야 하는 질문은 마지막에 둔다. 요청받은 산출물은 산출물만 내놓고, 작업 중 매긴 내부 라벨을 쓰지 않는다 (ref: [conversation-reporting.md](writing-style/conversation-reporting.md)).
 - 추론은 추론임을 문장에 드러낸다. 확인할 수 있는 주장은 확인한 뒤 보고하고, 확인하지 못했으면 그 사실과 이유를 밝힌다.
-- 이슈나 PR 밖의 댓글을 쓸 때는 [external-communication.md](external-communication.md)를 따른다.
+- 이슈나 댓글처럼 PR 밖의 외부 글을 쓸 때는 [external-communication.md](external-communication.md)를 따른다.

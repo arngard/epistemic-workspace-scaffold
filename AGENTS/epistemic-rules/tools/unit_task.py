@@ -433,7 +433,8 @@ def finish(args) -> None:
     target = (node[0], node[3]) if node else marked_node(worktree, branch)
     if target is None:
         raise Stop(f"{branch}를 브랜치 속성에 적은 노드가 없어 닫을 노드를 정하지 못했다. "
-                   f"{TASK_TREE_REL}에 속성을 적고 커밋한 뒤 다시 실행한다.")
+                   f"{TASK_TREE_REL}에 속성을 적고 커밋한 뒤 다시 실행한다. "
+                   "노드 여럿을 닫거나, 이미 마크된 노드를 지우거나, 상태 상세만 고친 브랜치면 finish를 쓰지 않는다.")
     line, title = target
     if node:
         still_open = [n[3] for n in tree.children(node) if n[2] in " /"]
