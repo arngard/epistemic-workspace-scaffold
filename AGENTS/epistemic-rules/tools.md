@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-23
+date modified: 2026-12-26
 tags: [규칙, 도구, epistemic-rules]
 description: 상류 도구마다 언제 어떤 명령을 쓰는지의 목록과 형식 감사, 색인 생성, 시험의 운용 규칙
 ---
@@ -43,4 +43,4 @@ description: 상류 도구마다 언제 어떤 명령을 쓰는지의 목록과 
 
 ## 색인 생성 스크립트
 
-[build_index.py](tools/build_index.py)는 폴더 색인을 만든다. 커밋할 때는 훅이 돌린다. `--dry-run`은 바뀔 경로만 내고, `--bundle-manifest`는 색인 대신 상류 묶음 목록만 만든다. 묶음 목록은 훅이 만들지 않으며, 상류 레포만 묶음을 바꾼 커밋에서 다시 만든다 (see: [instance-specialization.md](instance-specialization.md) "특수화 방식").
+[build_index.py](tools/build_index.py)는 폴더 색인을 만든다. 커밋할 때는 훅이 돌린다. `--dry-run`은 바뀔 경로만 내고, `--bundle-manifest`는 색인 대신 상류 묶음과 출고한 스킬, 서브에이전트 정의의 출고 목록만 만든다. 출고 목록은 훅이 만들지 않으며, 상류 레포만 목록에 드는 파일을 바꾸거나 더한 커밋에서 다시 만든다 (see: [instance-specialization.md](instance-specialization.md) "특수화 방식").

@@ -90,7 +90,7 @@ SKELETON_DIRS = {
 # 의식적으로 수용하거나 상류에 변경을 제안한다.
 # 공백 제외 문자 수. "한글 기준" 근사.
 SIZE_LIMIT_NODE = 5000        # 지식/전략 노드 등 일반 현재적 문서
-SIZE_LIMIT_TEMPORAL = 10000   # 히스토리 문서(날짜 프리픽스)는 누적이 본질
+SIZE_LIMIT_TEMPORAL = 10000   # 히스토리 문서(is_history_document)는 누적이 본질
 # 진입층(루트 AGENTS.md)과 폴더 디스크립터(AGENTS.md)는 구조적으로 길어진다 -
 # 진입층은 요지 가져오기/정체성/고유 규범과 덮어쓰기 목록을 한 파일에 담고,
 # 디스크립터는 폴더의 규칙과 하위 구성을 한 파일에 담는다. 루트 요지
@@ -142,7 +142,7 @@ STRATEGY_DIR = "epistemic-structure/strategy"
 # 전략 문서(strategy/ 직속)의 추가 필수 속성 (ref: strategy/AGENTS/epistemic-rules.md
 # "Front matter 속성"). 하위 폴더 문서와 디스크립터에는 강제하지 않고, 지향 문서에는 두지 않는다.
 STRATEGY_FIELDS = ("importance", "urgency")
-# 날짜 프리픽스: 파일명이 yyyy-MM-dd로 시작하면 히스토리 문서.
+# 날짜 프리픽스: 파일이나 폴더 이름이 yyyy-MM-dd로 시작한다. 문서의 판정은 is_history_document.
 # 시각 확장(yyyy-MM-ddTHH-mm)도 인정한다 (ref: document-temporality.md).
 # 규약상 구분자는 띄어쓰기이나, 하이픈 구분자도 프리픽스로 인정해 기존
 # 문서가 히스토리 문서로 판정되게 한다. 하이픈 구분자는 별도로 경고한다.
@@ -218,7 +218,7 @@ def text_size(text: str) -> int:
 def is_exempt_name(name: str) -> bool:
     """순회에서 빼는 이름이면 참: 점으로 시작하는 이름과 EXEMPT_DIRS 이름.
 
-    색인 항목(_index_core)과 상류 묶음 목록(_bundle_core)도 점으로 시작하는
+    색인 항목(_index_core)과 상류 묶음의 파일 목록(_bundle_core)도 점으로 시작하는
     이름을 빼므로, 감사도 같은 규칙을 써서 셋의 범위가 어긋나지 않게 한다.
     추적하지 않는 편집기 폴더(.vscode 등) 하나로 감사 위반이 생기지 않는다.
     """
@@ -375,7 +375,7 @@ def in_nested_repo(root: Path, path: Path, skip_dot: bool = True) -> bool:
 
 
 def is_excluded(root: Path, path: Path, skip_dot: bool = True) -> bool:
-    """순회 공통 제외 판정 (walk_paths와 그 위의 순회, 묶음 목록 공유).
+    """순회 공통 제외 판정 (walk_paths와 그 위의 순회, 묶음의 파일 목록 공유).
 
     루트 상대 경로 성분에 순회에서 빼는 이름(is_exempt_name: 점으로 시작하는
     이름과 EXEMPT_DIRS)이 있는 경로, 중첩 git 레포 하위, 심볼릭 링크와 정션,
@@ -594,8 +594,18 @@ def read(path: Path) -> str:
         return f.read(MAX_READ_CHARS)
 
 
-def has_date_prefix(path: Path) -> bool:
-    return bool(DATE_PREFIX_RE.match(path.name))
+def is_history_document(root: Path, path: Path) -> bool:
+    """히스토리 문서인지 루트 상대 경로로 판정한다 (ref: document-temporality.md "표준 문서 유형의 시간성").
+
+    이름이나 상위 폴더 이름에 날짜 프리픽스가 있으면 참이다. 날짜 폴더 아래라도 폴더
+    디스크립터, 색인, 규범 폴더의 문서는 현재적 문서다.
+    """
+    *folders, name = path.relative_to(root).parts
+    if DATE_PREFIX_RE.match(name):
+        return True
+    if name == DESCRIPTOR_NAME or is_index_file(name) or NORMS_DIR_NAME in folders:
+        return False
+    return any(DATE_PREFIX_RE.match(folder) for folder in folders)
 
 
 def body_of(path: Path) -> str:

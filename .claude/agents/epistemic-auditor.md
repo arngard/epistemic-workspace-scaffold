@@ -19,6 +19,7 @@ model: opus
    - 규범 문장: "감사 범위" 규범을 맞닿은 규범과 함께 읽고 [norm-authoring.md](../../AGENTS/epistemic-rules/norm-authoring.md) "규범을 정할 때", "근거와 기록"과 [writing-style.md](../../AGENTS/epistemic-rules/writing-style.md) "통용되는 개념의 정의"에 댄다.
 4. 나머지 의미 점검
    - STATUS와 TASK_TREE가 실제 수행과 맞는가. 지운 노드는 `git log -p <범위> -- worklog/TASK_TREE.md`로 마크를 거쳤는지, 의존 내용을 옮겼는지 본다.
+   - 지운 날짜 문서가 있으면(`git -c core.quotePath=false log --diff-filter=D --name-only <범위> -- '*.md'`) 유효한 규칙과 결정을 옮긴 뒤 지웠는지, 기록으로 남길 문서를 지우지 않았는지 본다. 묻지 않고 지운 것 자체는 위반이 아니다.
    - 스캐폴드 상태 마커, 폴더 디스크립터의 설명, 동명 문서와 폴더의 쌍, 분량과 빈 폴더 경고의 실제 성격.
    - 최근 7 - 10개 단위 작업의 머지: 메타 영역의 사실이 콘텐츠나 워크로그에 들어갔는가, 시작점 커밋이 있는가, 직전 작업을 되돌리거나 같은 파일을 되풀이해 고쳤는가. 메시지의 "정정", "되돌림", "revert", "롤백", "자율"은 단서다.
    - 태그: `python3 -B <T>/tag_inventory.py .`와 `AGENTS/tag-vocabulary.md`(있을 때)로 뜻이 같은 묶음과 묶음이 되지 않는 태그를 찾는다.

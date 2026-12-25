@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-25
+date modified: 2026-12-26
 tags: [규칙, epistemic-rules]
 ---
 
@@ -19,7 +19,7 @@ tags: [규칙, epistemic-rules]
 - **`main`에 직접 커밋하지 않는다.** 장기 브랜치는 `main` 하나이고 변경은 작업 브랜치를 거쳐 들어간다 (ref: [브랜치 전략](epistemic-rules/branch-strategy.md), 예외는 [git 훅](epistemic-rules/git-hooks.md)).
 - **다른 브랜치를 `main` 같은 공유 브랜치에 합치는 머지는 사용자의 명시적 결정을 받은 뒤에만 한다.** 결정 전에 사용자가 커밋 내용을 확인할 수 있어야 하고, 침묵이나 다음 작업의 지시는 결정이 아니다. 원격 `main`을 로컬 `main`에 합치는 머지, 원격과 충돌이 없는 `main` 푸시는 묻지 않고 한다.
 - **훅이나 실행 환경이 커밋, 머지, 푸시를 막으면 우회하지 않는다**(`--no-verify` 포함). 막은 안내가 가리키는 명령으로 풀고, 풀리지 않으면 막힌 사실을 보고하고 결정을 받는다.
-- **`epistemic-structure/`와 `worklog/` 파일을 사람 확인 없이 삭제하거나 대폭 재편하지 않는다.** 커밋 이력이나 원격에서 되살릴 수 없는 원본은 고치기 전에도 확인을 받는다 (ref: [원본 보호 원칙](epistemic-rules/original-protection-principle.md)).
+- **`epistemic-structure/`와 `worklog/` 파일은, 일이 끝나 쓸모가 없어졌고 아직 닫지 않은 날짜 문서(계획, 단계별 명세)와 그 날짜 폴더의 디스크립터, 색인을 [정한 순서](epistemic-rules/document-temporality.md)로 지우는 것 말고는 사람 확인 없이 삭제하거나 대폭 재편하지 않는다.** 커밋 이력이나 원격에서 되살릴 수 없는 원본은 고치기 전에도 확인을 받는다 (ref: [원본 보호 원칙](epistemic-rules/original-protection-principle.md)).
 - **다른 세션이 만든 브랜치, 워크트리, PR을 건드리지 않는다.** 이 세션이 맡은 작업이거나 사용자가 지시했을 때는 예외다 (ref: [세션 경계](epistemic-rules/session-boundaries.md)).
 - **추측으로 문서를 채우지 않는다.** 논의되지 않은 내용을 확정된 것처럼 적지 않는다.
 - 사실과 의견, 의견의 주체를 분명히 구분한다. 의견에는 주체를 명시한다(예: "`@사용자`의 판단", "외부 팀의 설계", "AI 제안").

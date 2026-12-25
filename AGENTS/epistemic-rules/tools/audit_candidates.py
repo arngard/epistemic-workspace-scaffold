@@ -42,7 +42,7 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _audit_core import (  # noqa: E402
     DESCRIPTOR_NAME, FRONT_MATTER_RE, HEADING_RE, LINK_RE, NORMS_DIR_NAME, REFERENCE_DIR,
-    EXEMPT_FILENAMES, STATUS_PLACEHOLDER, field_key_pattern, has_date_prefix,
+    EXEMPT_FILENAMES, STATUS_PLACEHOLDER, field_key_pattern, is_history_document,
     in_material_content, is_bundle_path, is_index_file, iter_md_files, nfc, read,
     registered_progress_dirs,
 )
@@ -104,11 +104,6 @@ def query(root: Path, *args: str) -> str:
     return out
 
 
-def dated(rel: str) -> bool:
-    """이름이나 상위 폴더 이름에 날짜 프리픽스가 있으면 히스토리 문서다."""
-    return any(has_date_prefix(Path(part)) for part in rel.split("/"))
-
-
 class Doc:
     """검사할 문서 하나. lines는 front matter와 코드 펜스를 뺀 (줄 번호, 절 제목, 줄)이다."""
 
@@ -120,7 +115,7 @@ class Doc:
         parts = self.rel.split("/")
         self.category = parts[1] if parts[0] == "epistemic-structure" and len(parts) > 2 else ""
         self.norm = NORMS_DIR_NAME in parts or path.name == DESCRIPTOR_NAME
-        self.dated = dated(self.rel)
+        self.dated = is_history_document(root, path)
         self.closed = bool(match and CLOSED_RE.search(match.group(1)))
         self.lines: "list[tuple[int, str, str]]" = []
         section, fence = "", False
@@ -324,7 +319,7 @@ def changed_closed(root: Path, base: str) -> "list[str]":
     if code not in (0, 1):  # 1은 맞는 파일이 없다는 뜻이다
         raise ValueError("git grep이 실패했다")
     closed = {p.split(":", 1)[1] for p in out.split("\0") if p}
-    return [p for p in changed_files(root, base, "--diff-filter=M") if p in closed and dated(p)]
+    return [p for p in changed_files(root, base, "--diff-filter=M") if p in closed and is_history_document(root, root / p)]
 
 
 def changed_documents(root: Path, base: str) -> "tuple[list[str], list[str]]":
@@ -390,7 +385,7 @@ def candidates(root: Path) -> "list[tuple[str, list[str]]]":
     if fork.strip():
         out = query(root, "log", "--no-merges", "--full-history", "--format=%h %s", "HEAD", "--not", UPSTREAM_MAIN,
                      *audited.split(), "--", MANIFEST_REL)
-        result.append(("상류 머지 밖의 묶음 목록 변경", out.splitlines()))
+        result.append(("상류 머지 밖의 출고 목록 변경", out.splitlines()))
     if base:
         changed, norms = changed_documents(root, base)
         result += [("동결 문서의 변경", changed_closed(root, base)),

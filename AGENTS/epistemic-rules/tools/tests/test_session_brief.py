@@ -476,6 +476,15 @@ class FetchTimeoutTest(TempRepo):
 
 
 FAKE_SEMANTIC = "print('미충족: 시험')\n"
+# 인자는 표지 파일과 release 파일. release가 놓일 때까지 살아 있으면 표지 파일을 만든다.
+WAITING_CHILD = (
+    "import pathlib, sys, time\n"
+    "marker, release = map(pathlib.Path, sys.argv[1:])\n"
+    "deadline = time.monotonic() + 60\n"
+    "while not release.exists() and time.monotonic() < deadline:\n"
+    "    time.sleep(0.05)\n"
+    "marker.touch()\n"
+)
 
 
 class AuditOverlapTest(TempRepo):
@@ -495,14 +504,23 @@ class AuditOverlapTest(TempRepo):
         (self.tools / "audit.py").write_text(body, encoding="utf-8")
 
     def test_audit_overlaps_later_steps(self):
-        # 감사 3초, 확장 1.5초, 의미 감사 판정 1.5초. 감사가 앞뒤 단계와 모두 겹쳐야 5초 안에 끝난다.
-        # 한쪽과만 겹치면 4.5초에 git 호출 비용(1초 안팎)이 더해진다.
-        self.fake_audit("import time\ntime.sleep(3)\nprint('감사 완료: 위반 0건, 경고 0건 (x)')\n")
-        (self.tools / "check_semantic_audit.py").write_text("import time\ntime.sleep(1.5)\n" + FAKE_SEMANTIC, encoding="utf-8")
-        self.write("AGENTS/session-brief/slow.py", "import time\ntime.sleep(1.5)\nprint('확장 끝')\n")
-        started = time.monotonic()
+        # 각 단계는 시작 표지를 남기고 상대의 표지를 기다린다. 감사는 확장과 의미 감사 판정을, 둘은 감사를 기다리므로
+        # 한쪽이 끝난 뒤에야 다른 쪽이 시작하면 기다리다 "겹치지 않음"을 남긴다. 부하로 느려져도 판정은 같다.
+        def step(name, *others):
+            return ("import pathlib, time\n"
+                    f"marks = pathlib.Path({str(self.tools)!r})\n"
+                    f"(marks / '{name}.started').touch()\n"
+                    "deadline = time.monotonic() + 8\n"
+                    f"while not all((marks / (o + '.started')).exists() for o in {others!r}):\n"
+                    "    if time.monotonic() > deadline:\n"
+                    f"        (marks / '{name}.겹치지 않음').touch()\n"
+                    "        break\n"
+                    "    time.sleep(0.05)\n")
+        self.fake_audit(step("audit", "slow", "semantic") + "print('감사 완료: 위반 0건, 경고 0건 (x)')\n")
+        (self.tools / "check_semantic_audit.py").write_text(step("semantic", "audit") + FAKE_SEMANTIC, encoding="utf-8")
+        self.write("AGENTS/session-brief/slow.py", step("slow", "audit") + "print('확장 끝')\n")
         _, text = run_main(str(self.root), "--no-fetch")
-        self.assertLess(time.monotonic() - started, 5.0)
+        self.assertEqual([p.name for p in self.tools.glob("*.겹치지 않음")], [])
         self.assertIn("## 의미 감사 트리거\n미충족: 시험", text)
         self.assertIn("## 형식 감사\n감사 완료: 위반 0건, 경고 0건 (x)", text)
         self.assertIn("확장 끝", text)
@@ -510,21 +528,22 @@ class AuditOverlapTest(TempRepo):
         self.assertLess(text.index("## 형식 감사"), text.index("## 의미 감사 트리거"))
 
     def test_audit_timeout_kills_child_tree(self):
-        marker = self.root.parent / (self.root.name + "-alive")
-        self.addCleanup(lambda: marker.exists() and marker.unlink())
-        # 감사가 띄운 자식은 2초 뒤 표지 파일을 만든다. 제한 시간에 함께 정리되면 파일이 생기지 않는다.
+        marker, release = (self.root.parent / (self.root.name + suffix) for suffix in ("-alive", "-release"))
+        self.addCleanup(lambda: [p.unlink(missing_ok=True) for p in (marker, release)])
+        # 감사가 띄운 자식은 요약이 끝난 뒤 놓는 release를 보면 표지 파일을 만든다. 제한 시간에 함께 정리되면
+        # 파일이 생기지 않는다. 제한 시간은 거둘 때 적용하므로 시간만 재면 부하로 늦게 거둘 때 표지가 먼저 생긴다.
         self.fake_audit(
             "import subprocess, sys, tempfile, time\n"
-            "code = 'import pathlib, sys, time; time.sleep(2); pathlib.Path(sys.argv[1]).write_text(\"x\")'\n"
-            f"subprocess.Popen([sys.executable, '-c', code, {str(marker)!r}], cwd=tempfile.gettempdir())\n"
-            "time.sleep(30)\n"
+            f"subprocess.Popen([sys.executable, '-c', {WAITING_CHILD!r}, {str(marker)!r}, {str(release)!r}], cwd=tempfile.gettempdir())\n"
+            "time.sleep(60)\n"
         )
         started = time.monotonic()
         with mock.patch.object(session_brief, "AUDIT_TIMEOUT", 1):
             _, text = run_main(str(self.root), "--no-fetch")
-        self.assertLess(time.monotonic() - started, 6)
+        self.assertLess(time.monotonic() - started, 40)
         self.assertIn("audit.py가 1초 안에 끝나지 않았다", text)
-        time.sleep(max(0.0, 3.5 - (time.monotonic() - started)))
+        release.touch()
+        time.sleep(1.5)
         self.assertFalse(marker.exists(), "시간 초과 뒤에도 감사의 자식 프로세스가 남았다")
 
     def test_audit_failure_output_kept(self):
@@ -769,13 +788,12 @@ class ProcessCleanupTest(unittest.TestCase):
     def test_spawn_timeout_kills_tree(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        marker = Path(tmp.name) / "alive"
+        marker, release = Path(tmp.name) / "alive", Path(tmp.name) / "release"
         code = (
             "import subprocess, sys, tempfile, time\n"
-            "child = 'import pathlib, sys, time; time.sleep(2); pathlib.Path(sys.argv[1]).write_text(\"x\")'\n"
-            f"subprocess.Popen([sys.executable, '-c', child, {str(marker)!r}], cwd=tempfile.gettempdir())\n"
+            f"subprocess.Popen([sys.executable, '-c', {WAITING_CHILD!r}, {str(marker)!r}, {str(release)!r}], cwd=tempfile.gettempdir())\n"
             "sys.stdin.read()\n"
-            "time.sleep(30)\n"
+            "time.sleep(60)\n"
         )
         started = time.monotonic()
         run = session_brief.Spawn([sys.executable, "-c", code], None, dict(os.environ), 1, b"input\n")
@@ -783,8 +801,9 @@ class ProcessCleanupTest(unittest.TestCase):
             self.assertIsNone(run.wait())
         finally:
             run.close()
-        self.assertLess(time.monotonic() - started, 6)
-        time.sleep(max(0.0, 3.5 - (time.monotonic() - started)))
+        self.assertLess(time.monotonic() - started, 40)
+        release.touch()
+        time.sleep(1.5)
         self.assertFalse(marker.exists(), "시간 초과 뒤에도 자식 프로세스가 남았다")
 
     def test_temp_file_failure_reported_and_first_file_closed(self):

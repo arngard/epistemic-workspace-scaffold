@@ -345,7 +345,7 @@ class HookTest(unittest.TestCase):
         for name in ("pre-commit", "pre-merge-commit"):
             os.chmod(str(dest / "hooks" / name), 0o755)
         self.git("config", "core.hooksPath", rel + "/hooks")
-        # 복사한 도구만 있는 저장소에 맞게 상류 묶음 목록을 다시 만든다.
+        # 복사한 도구만 있는 저장소에 맞게 출고 목록을 다시 만든다.
         # 출고 목록 그대로면 없는 묶음 파일 때문에 감사가 막는다.
         self.manifest(dest.parent.parent.parent, dest)
         return dest
