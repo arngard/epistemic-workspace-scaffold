@@ -27,7 +27,7 @@ class DateClosedTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(FM.format(closed="date closed: 2026-01-02\n" if closed else ""), encoding="utf-8")
         return [f for f in check_front_matter(self.root)
-                if f.path == rel and "date closed" in f.message and "프리픽스" in f.message]
+                if f.path == rel and "date closed" in f.message and "종결 개념" in f.message]
 
     def test_dated_file(self):
         self.assertEqual(self.closed_findings("s/2026-01-01 사안.md"), [])

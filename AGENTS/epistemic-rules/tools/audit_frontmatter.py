@@ -52,7 +52,7 @@ def check_front_matter(root: Path) -> list[Finding]:
                 and not is_history_document(root, path)):
             out.append(Finding(
                 VIOLATION, "temporality", rel,
-                "날짜 프리픽스 없는 문서에 date closed - 현재적 문서에는 종결 개념이 없다 (시간성 혼합)",
+                "현재적 문서(날짜 폴더 안의 디스크립터, 색인, 규범 폴더 문서 포함)에 date closed - 종결 개념이 없다 (시간성 혼합)",
             ))
     return out
 
