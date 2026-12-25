@@ -13,7 +13,7 @@ model: opus
 
 1. 재료: 호출자가 준 후보 파일을 읽는다. 없으면 `python3 -B <T>/audit_candidates.py collect .`로 만든다. `python3 -B <T>/audit.py .`의 결과를 보고에 붙이고 같은 형식 항목을 손으로 다시 보지 않는다.
 2. 후보 판정: 후보마다 원문을 열어 위반, 허용, 확실하지 않음으로 가린다.
-3. 후보와 별개로 읽기: 후보는 아래 셋을 거의 잡지 못한다. 후보 목록에서 출발하지 말고 범위를 처음부터 읽는다. 후보 파일에 "감사 범위" 목록이 없으면 모든 문서와 규범이 범위다.
+3. 후보와 별개로 읽기: 후보는 아래 셋을 거의 잡지 못한다. 후보 목록에서 출발하지 말고 범위를 처음부터 읽는다. 후보 파일에 "감사 범위" 목록이 없으면 모든 문서와 규범이 범위다. 규범 묶음이 서브모듈 안에 있으면 그 규범 변경은 목록에 나오지 않으므로 `git diff --submodule=log <기준점> -- <서브모듈>`로 포인터 구간을 구해 그 안에서 바뀐 규범을 더한다. `<기준점>`은 [정의 문서](../../AGENTS/epistemic-rules/agent-roles/epistemic-auditor.md) "기준점"의 클린 커밋이고, 그것이 머지로 들어왔으면 머지 커밋이 아니라 감사 브랜치에서 trailer를 단 커밋이다.
    - 범주 배치: `epistemic-structure/`의 모든 문서를 `description`이나 첫 단락으로 보고 [범주 판별](../../epistemic-structure/AGENTS/epistemic-rules.md) "판별 규칙"과 그 범주 규범의 "정의"에 댄다. 가리기 어려우면 본문을 읽는다.
    - 문서 사이의 모순과 중복 정의: 후보 파일의 "감사 범위" 문서를 본문까지 읽고, 같은 대상을 다루거나 서로 인용하는 문서와 값, 상태, 조건, 용어의 뜻을 대조한다. 범위 밖 문서도 대조 상대로 연다.
    - 규범 문장: "감사 범위" 규범을 맞닿은 규범과 함께 읽고 [norm-authoring.md](../../AGENTS/epistemic-rules/norm-authoring.md) "규범을 정할 때", "근거와 기록"과 [writing-style.md](../../AGENTS/epistemic-rules/writing-style.md) "통용되는 개념의 정의"에 댄다.
