@@ -200,19 +200,24 @@ class CandidatesTest(unittest.TestCase):
         self.write("reference/자료/그대로.txt", "가\n")
         self.write(ES + "strategy/2026-01-01 끝남.md", CLOSED + "가\n")
         self.write(ES + "strategy/2026-01-01 열림.md", HEAD + "가\n")
+        others = [ES + "strategy/" + name for name in ("2026-01-01 묶음/하위.md", "2026-01-01 묶음/AGENTS.md", "현재.md")]
+        for rel in others:
+            self.write(rel, CLOSED + "가\n")
         self.commit("감사\n\nSemantic-Audit: clean")
         self.write("reference/자료/원본.txt", "나\n")
         self.write("reference/INDEX.yaml", "x\n")
         self.write(ES + "strategy/2026-01-01 끝남.md", CLOSED + "나\n")
         self.write(ES + "strategy/2026-01-01 열림.md", HEAD + "나\n")
+        for rel in others:
+            self.write(rel, CLOSED + "나\n")
         self.write("AGENTS/norm.md", "# 규범\n")
         self.write("implementation/app/README.md", "# 앱\n")
         self.commit()
         self.assertEqual(self.found("reference 원본"), ["reference/자료/원본.txt"])
-        self.assertEqual(self.found("동결 문서의"), [ES + "strategy/2026-01-01 끝남.md"])
+        self.assertEqual(self.found("동결 문서의"), [ES + "strategy/2026-01-01 끝남.md", others[0]])
         self.assertEqual(self.found("범위에서 바뀐 문서"),
-                         [ES + "strategy/2026-01-01 끝남.md", ES + "strategy/2026-01-01 열림.md"])
-        self.assertEqual(self.found("범위에서 바뀐 규범"), ["AGENTS/norm.md"])
+                         [ES + "strategy/2026-01-01 끝남.md", others[0], ES + "strategy/2026-01-01 열림.md", others[2]])
+        self.assertEqual(self.found("범위에서 바뀐 규범"), ["AGENTS/norm.md", others[1]])
 
     def test_unchanged_documents_after_clean_commit_have_no_candidates(self):
         self.write(ES + "strategy/old.md", HEAD + "미결이다.\n")

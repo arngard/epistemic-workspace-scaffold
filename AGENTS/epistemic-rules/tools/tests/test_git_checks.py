@@ -683,6 +683,13 @@ class NoticeTest(RepoTest):
         self.assertIn("동결 문서", self.err)
         self.assertIn("2026-01-01 사안.md", self.err)
 
+    def test_frozen_document_deleted(self):
+        self.branch()
+        (self.root / "2026-01-01 사안.md").unlink()
+        self.commit()
+        self.assertIn("동결 문서(date closed)를 바꾸거나 지웠다", self.err)
+        self.assertIn("2026-01-01 사안.md", self.err)
+
     def test_lost_nodes(self):
         self.branch()
         # 상태를 바꾸고 자리를 옮기고 끝난 노드를 지운 것은 걸리지 않는다.

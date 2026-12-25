@@ -12,14 +12,14 @@ from _audit_core import *  # noqa: F401,F403 - Finding, 상수, 공용 헬퍼
 def check_size(root: Path) -> list[Finding]:
     """문서 유형별 분량 임계.
 
-    히스토리 문서(날짜 프리픽스)는 시간순 누적이 본질이라 완화, 진입층/디스크립터
+    히스토리 문서(날짜 폴더의 하위 문서 포함)는 시간순 누적이 본질이라 완화, 진입층/디스크립터
     (AGENTS.md)는 폴더 규칙과 하위 구성을 한 파일에 담아 완화, 그 외 일반 노드는
     기본 임계. 생성 색인 쪽 파일도 일반 임계를 받아 쪽 나누기 오류를 잡는다.
     """
     out: list[Finding] = []
     for path in iter_md_files(root):
         length = text_size(body_of(path))
-        if has_date_prefix(path):
+        if is_history_document(root, path):
             limit = SIZE_LIMIT_TEMPORAL
         elif path.name == DESCRIPTOR_NAME:
             limit = SIZE_LIMIT_DESCRIPTOR
@@ -34,7 +34,7 @@ def check_size(root: Path) -> list[Finding]:
 
 
 def check_temporality_mix(root: Path) -> list[Finding]:
-    """현재적 문서(날짜 프리픽스 없음) 본문의 날짜 헤더/불릿 반복을 검출.
+    """현재적 문서 본문의 날짜 헤더/불릿 반복을 검출.
 
     시간순 로그가 현재적 문서에 누적되는 하이브리드화 신호.
     워크로그(TASK_TREE, STATUS)는 별도 룰이 있어 제외.
@@ -42,7 +42,7 @@ def check_temporality_mix(root: Path) -> list[Finding]:
     out: list[Finding] = []
     worklog = (root / WORKLOG_DIR).resolve()
     for path in iter_md_files(root):
-        if has_date_prefix(path):
+        if is_history_document(root, path):
             continue
         if worklog in path.resolve().parents:
             continue

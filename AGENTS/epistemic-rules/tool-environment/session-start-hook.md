@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-22
-date modified: 2026-11-22
+date modified: 2026-12-23
 tags: [agents, 도구, 환경, epistemic-rules]
 description: 도구마다 세션 시작 훅을 거는 자리, 실행 조건, 주입 길이, 셸과 제한 시간의 조회표
 ---

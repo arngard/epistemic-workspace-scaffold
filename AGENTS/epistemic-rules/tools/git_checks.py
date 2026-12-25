@@ -26,7 +26,7 @@
         STATUS.md(STATUS에 수행 시각이 하나도 없음), 스테이지와 작업 트리가 다른 파일은 고치지
         않는다. 경로를 지정한 커밋(git commit -- <경로>)은 훅이 더한
         것이 본 색인에 남지 않아 고치지 않고 알린다. 머지 커밋과 첫 커밋에서는 돌지
-        않는다. 동결 문서의 변경과 완료 마크 없이 지운 작업 노드를 알린다.
+        않는다. 동결 문서의 변경과 삭제, 완료 마크 없이 지운 작업 노드를 알린다.
     pre-merge-commit, pre-commit  main에 머지하는 브랜치의 첫 커밋이 작업 트리를 바꾸지
         않았으면 착수 등재가 없다고 알린다. 원격 main을 받는 머지는 뺀다.
     post-merge  main에서, 이미 머지된 브랜치와 그 워크트리를 알린다. unit_task.py merge가
@@ -553,8 +553,8 @@ def notice_docs(event: str, root: Path, args: "list[str]") -> None:
     docs = changed_docs(root)
     frozen = [c.old_path for c, old, _ in docs if CLOSED_RE.search(front_matter(old))]
     if frozen:
-        notice(event, "동결 문서(date closed)를 바꿨다. 의미 내용을 바꾸는 변경이면 거두고 "
-               "새 날짜의 새 문서로 쓴다. 허용된 편집은 document-temporality.md "
+        notice(event, "동결 문서(date closed)를 바꾸거나 지웠다. 의미 내용을 바꾸는 변경이면 거두고 "
+               "새 날짜의 새 문서로 쓴다. 지운 것이면 사용자 확인이 있어야 한다. 허용된 편집은 document-temporality.md "
                "\"날짜 프리픽스의 의미와 종결 신호\"에 있다.", frozen)
     for c, old, new in docs:
         if c.old_path != TASK_TREE_REL:

@@ -17,9 +17,9 @@ git이 있고 루트가 작업 트리 안이면 색인 항목 가운데 git이 �
 아래가 아니라 .tmp/에 둔다. .git이 폴더인 내장 클론은 색인 항목이 아니라
 이 확인에도 들지 않는다. git이 없으면 이 확인을 건너뛴다.
 
---bundle-manifest는 색인 대신 상류 묶음 출고 목록(AGENTS/epistemic-rules/
-tools/bundle-manifest.sha256)만 다시 만든다. 상류 유지자가 묶음 파일을 바꾼
-커밋마다 손으로 쓴다. 커밋 전 훅은 이 선택지를 쓰지 않는다. 훅이 목록을
+--bundle-manifest는 색인 대신 상류 묶음과 출고한 스킬, 서브에이전트 정의의
+출고 목록(AGENTS/epistemic-rules/tools/bundle-manifest.sha256)만 다시 만든다.
+상류 유지자가 목록에 드는 파일을 바꾸거나 더한 커밋마다 손으로 쓴다. 커밋 전 훅은 이 선택지를 쓰지 않는다. 훅이 목록을
 만들면 상속한 저장소의 모든 커밋이 제자리 수정을 목록에 흡수해 감사의
 동일성 검사(항목 30)가 죽기 때문이다. 이 파일이 있는 도구 폴더가 루트의
 AGENTS/epistemic-rules/tools와 다르면(다른 저장소의 루트를 준 경우) 아무것도
@@ -125,7 +125,7 @@ def build(root: Path, dry_run: bool = False) -> "list[str]":
 def write_bundle_manifest(
     root: Path, tools_dir: Path, dry_run: bool = False,
 ) -> "list[str]":
-    """상류 묶음 출고 목록을 다시 만든다. 바뀌면 [MANIFEST_REL], 같으면 [].
+    """출고 목록을 다시 만든다. 바뀌면 [MANIFEST_REL], 같으면 [].
 
     tools_dir이 root의 AGENTS/epistemic-rules/tools와 같지 않으면 ValueError를
     낸다. 남의 루트에 엉뚱한 목록을 쓰지 않으려는 것이다.
@@ -207,7 +207,7 @@ def main(argv: "Optional[list[str]]" = None) -> int:
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--bundle-manifest", action="store_true",
-                        help="색인 대신 상류 묶음 출고 목록만 만든다")
+                        help="색인 대신 상류 묶음과 출고한 스킬, 서브에이전트 정의의 출고 목록만 만든다")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     if not root.is_dir():

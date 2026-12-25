@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-03
-date modified: 2026-12-23
+date modified: 2026-12-26
 tags: [규칙, git, 도구, epistemic-rules]
 description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식과 예, 공개 경계 목록의 설정, 막혔을 때의 예외 처리, 훅이 막지 못하는 경우와 그때 할 일
 ---
@@ -11,7 +11,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
 
 - 막는 것: main에 머지가 아닌 커밋(서브모듈 포인터만 바꾸는 커밋과 등록한 예외는 뺀다)과 그런 커밋이 든 푸시, 원격 main의 강제 푸시와 삭제, `reference/` 원본의 수정, 삭제, 이동, 공개 경계 위반, main 머지에서 형식 감사 위반과 [main 머지 검사](main-merge-checks.md) 실패.
 - 고치는 것: 바뀐 문서의 `date modified`, 스킬 사본(`.claude/skills/` -> `.agents/skills/`), 폴더 색인. 머지 커밋에서는 색인만 확인하고, 낡았으면 멈춘다.
-- 알리는 것: 동결 문서의 변경, 완료 마크 없이 지운 작업 노드, 착수 등재가 없는 브랜치의 머지, 머지 뒤 남은 브랜치와 워크트리.
+- 알리는 것: 동결 문서의 변경과 삭제, 완료 마크 없이 지운 작업 노드, 착수 등재가 없는 브랜치의 머지, 머지 뒤 남은 브랜치와 워크트리.
 
 판정의 세부와 예외는 [git_checks.py](tools/git_checks.py)의 docstring과 [hooks/pre-commit](tools/hooks/pre-commit)의 머리 주석에 있다.
 
