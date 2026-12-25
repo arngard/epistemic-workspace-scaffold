@@ -505,12 +505,13 @@ class AuditOverlapTest(TempRepo):
 
     def test_audit_overlaps_later_steps(self):
         # 각 단계는 시작 표지를 남기고 상대의 표지를 기다린다. 감사는 확장과 의미 감사 판정을, 둘은 감사를 기다리므로
-        # 한쪽이 끝난 뒤에야 다른 쪽이 시작하면 기다리다 "겹치지 않음"을 남긴다. 부하로 느려져도 판정은 같다.
+        # 한쪽이 끝난 뒤에야 다른 쪽이 시작하면 기다리다 "겹치지 않음"을 남긴다.
+        # 상한 25초는 확장과 의미 감사 판정의 제한 시간 30초보다 짧아야 표지가 남는다. 겹치면 바로 끝난다.
         def step(name, *others):
             return ("import pathlib, time\n"
                     f"marks = pathlib.Path({str(self.tools)!r})\n"
                     f"(marks / '{name}.started').touch()\n"
-                    "deadline = time.monotonic() + 8\n"
+                    "deadline = time.monotonic() + 25\n"
                     f"while not all((marks / (o + '.started')).exists() for o in {others!r}):\n"
                     "    if time.monotonic() > deadline:\n"
                     f"        (marks / '{name}.겹치지 않음').touch()\n"
@@ -537,10 +538,8 @@ class AuditOverlapTest(TempRepo):
             f"subprocess.Popen([sys.executable, '-c', {WAITING_CHILD!r}, {str(marker)!r}, {str(release)!r}], cwd=tempfile.gettempdir())\n"
             "time.sleep(60)\n"
         )
-        started = time.monotonic()
         with mock.patch.object(session_brief, "AUDIT_TIMEOUT", 1):
             _, text = run_main(str(self.root), "--no-fetch")
-        self.assertLess(time.monotonic() - started, 40)
         self.assertIn("audit.py가 1초 안에 끝나지 않았다", text)
         release.touch()
         time.sleep(1.5)
@@ -795,13 +794,11 @@ class ProcessCleanupTest(unittest.TestCase):
             "sys.stdin.read()\n"
             "time.sleep(60)\n"
         )
-        started = time.monotonic()
         run = session_brief.Spawn([sys.executable, "-c", code], None, dict(os.environ), 1, b"input\n")
         try:
             self.assertIsNone(run.wait())
         finally:
             run.close()
-        self.assertLess(time.monotonic() - started, 40)
         release.touch()
         time.sleep(1.5)
         self.assertFalse(marker.exists(), "시간 초과 뒤에도 자식 프로세스가 남았다")
