@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-03
-date modified: 2026-12-23
+date modified: 2026-12-27
 tags: [규칙, epistemic-rules]
 description: 상황에 맞는 스킬 파일과, 스킬이 없는 일의 문서를 찾는 목록. 스킬 목록을 자동으로 받지 못하는 도구나 맞는 스킬이 없을 때 연다
 ---
@@ -21,6 +21,7 @@ description: 상황에 맞는 스킬 파일과, 스킬이 없는 일의 문서�
 - 상류 변경의 흡수 -> [upstream-absorb](../../.claude/skills/upstream-absorb/SKILL.md)
 - 의미 감사 트리거 충족, 큰 변경 뒤의 감사 -> [semantic-audit](../../.claude/skills/semantic-audit/SKILL.md)
 - 서브에이전트에 일을 맡기고 결과 받기 -> [delegate](../../.claude/skills/delegate/SKILL.md)
+- 사용자가 자리를 비운 동안 오래 이어질 자율 작업 -> [long-run](../../.claude/skills/long-run/SKILL.md)
 - 되풀이되거나 빠뜨린 절차를 감싸기 -> [workflow-wrapping](../../.claude/skills/workflow-wrapping/SKILL.md)
 - 환경 갱신 알림, 설치, 점검 -> [workspace-setup](../../.claude/skills/workspace-setup/SKILL.md)
 
