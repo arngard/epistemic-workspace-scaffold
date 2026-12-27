@@ -2,6 +2,7 @@
 98ae3587053149465855948de425eaad2eef7ca7768936a82a94f46dc77b20e8  .claude/skills/delegate/SKILL.md
 b202b5846f7df44a00b73e3c0d9d3468bbbdad45112baa6a61c948201cebbe68  .claude/skills/document-authoring/SKILL.md
 b310a492fb88a2c36c3043347b8428b0d7dbf7c311f550497f3d3e6bd30b22da  .claude/skills/ingest/SKILL.md
+2c26da3c01833b8ea76b3f6dda7c4384230ddf5fe927ce53aeee9547018d5e7d  .claude/skills/long-run/SKILL.md
 864d106b5a8221be6a49feca0063e5f0cfc4305a63dcfa1aab16feb5128ad5d2  .claude/skills/norm-authoring/SKILL.md
 0289ee0fb2e90be2b697381d0f3fdbba29f6ce3384c099e6b3455c40c73bccc6  .claude/skills/pr-create/SKILL.md
 d0d78772ebc0f9f5e3fb9a584f50ac92e654526f6c6c413fc705168f2cd17d8e  .claude/skills/pr-respond/SKILL.md
@@ -105,7 +106,7 @@ cfdb3c6ef0b45d2d8ed77fb5f324e753d07f8a7c148a3a27adfa1b8bb92b385a  AGENTS/epistem
 32a3b3fcd980558e0741674eee27ac2e33feba5107ad66aed114f62d68cd6037  AGENTS/epistemic-rules/unit-task-workflow/stopping-points.md
 39ced22ba9c4d89be60370b84d0d310c1e715f66ca0928477ca9d2ec8960ffdb  AGENTS/epistemic-rules/unit-task.md
 c666e70166271305ae86e5b49f86de69a6e85f9e561921f886ddb14c8f8acf77  AGENTS/epistemic-rules/unit-task/stage-authority.md
-7227200af0878521c37d9720d7cc7fc972c20042ee294f6445aacf3af45ed0df  AGENTS/epistemic-rules/when-to-read.md
+e6e0da22425982d0411f81d14b4699d79c7602a8ce33ce83af6969b40d756282  AGENTS/epistemic-rules/when-to-read.md
 12f5bce7110d2c955eedf1da5aa122294fa96ec32de0501c760cfddc020e6265  AGENTS/epistemic-rules/why-agents-md-not-conventions-md.md
 3ecad22fdafbfa3e548cc88a7a4e0b0c2648e26c48a259e6afc888fe304f9819  AGENTS/epistemic-rules/why-epistemic-workspace.md
 1583b60c86bb7134dc0de10989b8a1d69f0ee1b8966a3fd25c80a17f409e1cf6  AGENTS/epistemic-rules/why-scaffolding-not-single-file.md
