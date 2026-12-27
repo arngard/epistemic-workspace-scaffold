@@ -1,6 +1,6 @@
 ---
 date created: 2026-05-03
-date modified: 2026-12-26
+date modified: 2026-12-28
 tags: [agents, 절차, ingest, epistemic-rules]
 description: 무엇을 새 정보의 유입으로 볼지, 어느 때에 무엇을 어디에 기록할지, 출처와 시점을 왜 남기는지, 충돌하는 진술을 어떻게 남길지의 기준
 ---
@@ -42,5 +42,6 @@ description: 무엇을 새 정보의 유입으로 볼지, 어느 때에 무엇�
 
 의견, 예측, 결정은 진술한 주체로, 사실은 출처로 견준다. 같은 사람이 다른 자료에서 다른 의견을 말했으면 주체가 같은 경우다.
 
+- 워크스페이스 자신의 결정이 바뀐 것이면 정한 주체가 달라졌어도 지금의 결정과 정한 주체, 이유로 다시 쓰고 앞 결정과의 차이는 커밋 이력에 맡긴다. 아래 두 항목은 그 밖의 진술에 적용한다.
 - 주체(사실이면 출처)가 다르면 두 진술을 모두 두고 차이를 밝힌다(예: "A는 ...라고 주장하고, B는 반대로 주장한다").
-- 주체(사실이면 출처)가 같고 진술이 나중에 바뀐 것이면 현재적 문서에는 지금의 진술, 그리고 앞 진술과 달라진 점을 적는다(예: "같은 출처가 T1에는 ...라고 했으나 T2에 ...로 갱신했다"). 지식 문서의 사실에는 시점(발견 일자)을 함께 적고(ref: [지식 규범](../../epistemic-structure/knowledge/AGENTS/epistemic-rules.md) "작성 스타일"), 의견, 예측, 결정의 시점은 [attribution-scope.md](writing-style/attribution-scope.md)를 따른다. 워크스페이스 자신의 결정이 바뀐 것이면 지금의 결정과 정한 주체, 이유로 다시 쓰고 앞 결정과의 차이는 커밋 이력에 맡긴다. 바뀔 때마다 줄을 더해 쌓지 않는다. 변화의 흐름 자체가 필요하면 날짜 프리픽스 히스토리 문서에 시점과 함께 누적하고 링크한다 (ref: [document-temporality.md](document-temporality.md) "시간성 혼합 금지").
+- 주체(사실이면 출처)가 같고 진술이 나중에 바뀐 것이면 현재적 문서에는 지금의 진술, 그리고 앞 진술과 달라진 점을 적는다(예: "같은 출처가 T1에는 ...라고 했으나 T2에 ...로 갱신했다"). 지식 문서의 사실에는 시점(발견 일자)을 함께 적고(ref: [지식 규범](../../epistemic-structure/knowledge/AGENTS/epistemic-rules.md) "작성 스타일"), 의견, 예측, 결정의 시점은 [attribution-scope.md](writing-style/attribution-scope.md)를 따른다. 바뀔 때마다 줄을 더해 쌓지 않는다. 변화의 흐름 자체가 필요하면 날짜 프리픽스 히스토리 문서에 시점과 함께 누적하고 링크한다 (ref: [document-temporality.md](document-temporality.md) "시간성 혼합 금지").
