@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-24
-date modified: 2026-12-29
+date modified: 2027-01-02
 tags: [agents, 규칙, 문서관리, 참조, epistemic-rules]
 description: 참조 표지 ref, sub, see의 판정 기준과 형태, 표지를 두는 자리와 생략하는 자리, 의미 감사가 볼 것
 ---
@@ -48,7 +48,7 @@ description: 참조 표지 ref, sub, see의 판정 기준과 형태, 표지를 �
 
 ## 범주 사이에서는 방향도 본다
 
-`epistemic-structure/`의 범주를 건너는 `ref:`와 `sub:`는 근거 링크라, 뒤 자리가 앞 자리를 가리켜야 한다. ontology보다 앞 자리가 개념의 정의를 가리키는 `ref:`는 용어 링크라 예외다. 순서와 방향을 받지 않는 링크는 [category-links.md](../../../epistemic-structure/AGENTS/epistemic-rules/category-links.md)에 있다.
+`epistemic-structure/`의 범주를 건너는 `ref:`와 `sub:`는 근거 링크라, 뒤 자리가 앞 자리를 가리켜야 한다. ontology보다 앞 자리가 개념의 정의를 가리키는 `ref:`는 용어 링크, "출처" 절과 "근거 자료" 절의 링크는 출처 표기라 예외다. 순서와 방향을 받지 않는 링크는 [category-links.md](../../../epistemic-structure/AGENTS/epistemic-rules/category-links.md)에 있다.
 
 ## 기계 검사가 맡는 범위
 
