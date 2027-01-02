@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [규칙, 구조, epistemic-rules]
 description: 폴더 색인 INDEX.md의 역할, 색인을 두는 폴더와 예외 선언, 설명을 두는 자리, 자료 처리 상태
 ---
@@ -20,18 +20,18 @@ description: 폴더 색인 INDEX.md의 역할, 색인을 두는 폴더와 예외
 - `structure`: 순차 분류의 최상위다. 색인은 항목 없이 이 구성 설명만 보이고, 그 아래 폴더에는 색인을 두지 않는다.
 - `flat`: 나누지 않는 이유 한 줄이다. 감사가 그 폴더의 직속 문서 수를 경고하지 않는다. 판단의 맥락은 디스크립터에 둔다.
 
-중첩 레포(레포지토리)는 부모 색인의 항목 하나이고(`.git`이 폴더인 내장 클론은 항목에서도 빠진다), 그 안은 독립 레포라 부모의 생성기와 감사가 다루지 않는다. 색인을 두지 않는 폴더에는 `INDEX*.md`나 `INDEX.yaml`을 두지 않는다. `reference/` 자료 폴더 안의 같은 이름 파일은 원본 자료로 보고 건드리지 않는다.
+중첩 레포(레포지토리)는 부모 색인의 항목 하나이고(`.git`이 폴더인 내장 클론은 항목에서도 빠진다), 그 안은 독립 레포라 부모의 생성기와 감사가 다루지 않는다. 색인을 두지 않는 폴더에는 `INDEX*.md`나 `INDEX.yaml`을 두지 않는다. `evidence/reference/` 자료 폴더 안의 같은 이름 파일은 원본 자료로 보고 건드리지 않는다.
 
 ## 항목과 설명
 
 - md 문서의 설명은 front matter의 `description` 한 줄이다. 없으면 색인에 이름만 보이고 감사가 경고하지 않으므로 새 문서에 다는 것은 쓰는 쪽의 몫이다.
-- md가 아닌 항목과 폴더의 설명은 그 폴더의 `INDEX.yaml`에 둔다. `reference/`는 원본을 고치지 않으므로 md 자료의 설명도 `INDEX.yaml`에 둔다.
+- md가 아닌 항목과 폴더의 설명은 그 폴더의 `INDEX.yaml`에 둔다. `evidence/reference/`는 원본을 고치지 않으므로 md 자료의 설명도 `INDEX.yaml`에 둔다.
 - 동명 문서와 폴더(`X.md`와 `X/`)는 한 줄로 합치고 `X.md`의 설명을 쓴다.
 
 설명은 한 줄, 200자 이내다. YAML의 부분집합만 받으므로 `: `나 ` #`가 들거나 특수 문자, 수, 날짜로 시작하는 값은 큰따옴표로 감싼다. 어긋나면 생성기가 자리와 이유를 알린다.
 
 ```yaml
-# reference/INDEX.yaml
+# evidence/reference/INDEX.yaml
 "시장 조사 원문.pdf":
   description: 시장 규모 추정의 원자료
   status: 처리 대기
@@ -42,7 +42,7 @@ description: 폴더 색인 INDEX.md의 역할, 색인을 두는 폴더와 예외
 
 ## 자료 처리 상태
 
-`reference/` 직속 항목의 처리 진척 원본은 `reference/INDEX.yaml`의 `status`이고, 어휘는 [자료 폴더 규범](../../reference/AGENTS/epistemic-rules.md) "처리 상태 표기"를 따른다. `INDEX.yaml`에 없는 항목은 색인에 `미등록`으로 보이고 감사가 경고한다. 등록은 자료를 처리하는 사람과 에이전트의 일이다. 도구가 자동 등록하면 새로 들어온 자료라는 신호가 사라지므로 생성기는 `INDEX.yaml`을 쓰지 않는다.
+`evidence/reference/` 직속 항목의 처리 진척 원본은 `evidence/reference/INDEX.yaml`의 `status`이고, 어휘는 [자료 폴더 규범](../../evidence/reference/AGENTS/epistemic-rules.md) "처리 상태 표기"를 따른다. `INDEX.yaml`에 없는 항목은 색인에 `미등록`으로 보이고 감사가 경고한다. 등록은 자료를 처리하는 사람과 에이전트의 일이다. 도구가 자동 등록하면 새로 들어온 자료라는 신호가 사라지므로 생성기는 `INDEX.yaml`을 쓰지 않는다.
 
 ## 생성과 확인
 

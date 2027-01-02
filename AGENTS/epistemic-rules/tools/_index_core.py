@@ -23,7 +23,7 @@ INDEX.yaml:
 
 색인 렌더러:
 - 색인을 두는 폴더(index_dirs)는 감사 순회 content_dirs 가운데 규범 폴더가
-  아니고 AGENTS.md가 있는 폴더다. 중첩 레포 안, reference/ 하위 폴더,
+  아니고 AGENTS.md가 있는 폴더다. 중첩 레포 안, evidence/reference/ 하위 폴더,
   순차 분류 최상위로 선언된 폴더의 자손은 들지 않는다.
 - 항목은 폴더 직속 항목에서 점 파일, 운영 파일(AGENTS.md, CLAUDE.md,
   AGENTS/, 색인 쪽 파일, INDEX.yaml), EXEMPT_DIRS 이름, 심볼릭 링크와 정션,
@@ -51,7 +51,7 @@ from typing import Optional
 
 from _audit_core import (
     DESCRIPTOR_NAME, FRONT_MATTER_RE, INDEX_NAME,
-    INDEX_YAML_NAME, NORMS_DIR_NAME, REFERENCE_DIR, SIZE_LIMIT_NODE,
+    INDEX_YAML_NAME, NORMS_DIR_NAME, REFERENCE_DIR, SIZE_LIMIT_NODE, in_reference_material, reference_rest,
     content_dirs, in_norms_dir, is_exempt_name, is_index_file, is_link, nfc, read, text_size)
 
 # 항목 필드로 허용하는 키.
@@ -264,7 +264,7 @@ def index_yaml_lines(path: Path) -> "dict[str, int]":
 
 # 색인 항목에서 빼는 운영 파일. 규범 폴더(AGENTS/)와 색인 파일은 따로 판정한다.
 OPERATION_FILES = frozenset({DESCRIPTOR_NAME, "CLAUDE.md"})
-# reference/ 직속 항목이 INDEX.yaml에 없을 때 보이는 상태.
+# evidence/reference/ 직속 항목이 INDEX.yaml에 없을 때 보이는 상태.
 UNREGISTERED = "미등록"
 
 # 쪽 머리말. 생성 파일임과 설명을 고치는 곳을 알린다.
@@ -362,16 +362,15 @@ def flat_reason(d: Path) -> "Optional[str]":
 
 
 def in_reference_subfolder(root: Path, d: Path) -> bool:
-    """reference/X/ 이하 폴더면 참. 원본 자료라 색인을 두지 않는다.
+    """evidence/reference/X/ 이하 폴더면 참. 원본 자료라 색인을 두지 않는다.
 
     생성기의 색인 폴더 판정과 감사의 "색인을 두지 않는 폴더" 검사가 함께 쓴다.
     """
-    parts = d.relative_to(root).parts
-    return len(parts) >= 2 and parts[0] == REFERENCE_DIR
+    return bool(reference_rest(d.relative_to(root).as_posix()))
 
 
 def _index_candidates(root: Path) -> "list[Path]":
-    """색인 대상 판정을 통과한 폴더(규범 폴더 밖, reference/ 자료 폴더 밖,
+    """색인 대상 판정을 통과한 폴더(규범 폴더 밖, evidence/reference/ 자료 폴더 밖,
     AGENTS.md 있음). 순서는 content_dirs를 따른다(루트가 먼저)."""
     return [
         d for d in content_dirs(root)
@@ -388,7 +387,7 @@ def under_sequential(d: Path, tops: "list[Path]") -> bool:
 def sequential_tops(root: Path, strict: bool = True) -> "list[Path]":
     """순차 분류 최상위 폴더. 순서는 content_dirs를 따른다.
 
-    색인 대상 판정(규범 폴더 밖, reference/ 자료 폴더 밖, AGENTS.md 있음)을
+    색인 대상 판정(규범 폴더 밖, evidence/reference/ 자료 폴더 밖, AGENTS.md 있음)을
     통과하고 INDEX.yaml의 "." 항목으로 structure를 선언한 폴더 가운데 다른
     최상위의 자손이 아닌 것이다. 선언은 색인 후보 폴더의 INDEX.yaml에서만
     읽고, 다른 최상위 아래의 INDEX.yaml은 읽지 않는다.
@@ -426,15 +425,14 @@ def index_dirs(root: Path) -> "list[Path]":
 def non_index_dirs(root: Path, dirs: "set[Path]"):
     """색인을 두지 않는 감사 대상 폴더. dirs는 index_dirs의 결과다.
 
-    reference/ 자료 폴더는 원본 자료라 뺀다. 다만 규범 폴더 reference/AGENTS/와
+    evidence/reference/ 자료 폴더는 원본 자료라 뺀다. 다만 규범 폴더 evidence/reference/AGENTS/와
     그 아래는 든다. 감사의 "색인을 두지 않는 폴더의 색인 파일" 검사와 생성기의
     남은 생성 쪽 지우기가 같은 순회를 쓴다.
     """
     for d in content_dirs(root):
         if d in dirs:
             continue
-        if (in_reference_subfolder(root, d)
-                and d.relative_to(root).parts[1] != NORMS_DIR_NAME):
+        if in_reference_material(root, d):
             continue
         yield d
 
@@ -547,9 +545,9 @@ def list_entries(root: Path, d: Path) -> "list[Entry]":
     """폴더 d의 색인 항목(이름의 코드 포인트 순).
 
     설명은 md 문서면 front matter description(형식 오류면 None), 그 밖의
-    항목과 폴더, reference/의 md 자료는 그 폴더 INDEX.yaml에서 읽는다.
+    항목과 폴더, evidence/reference/의 md 자료는 그 폴더 INDEX.yaml에서 읽는다.
     동명 쌍(X.md와 X/)은 한 항목으로 합치고 X.md의 설명을 쓴다.
-    reference/ 직속 항목은 INDEX.yaml에 없으면 status가 "미등록"이다.
+    evidence/reference/ 직속 항목은 INDEX.yaml에 없으면 status가 "미등록"이다.
     INDEX.yaml 형식 오류는 IndexFormatError로 올린다. NFC로 바꾸면 같아지는
     두 디스크 이름이 있어도 IndexFormatError다(path는 나중 경로).
     """

@@ -57,11 +57,10 @@ def check_descriptors(root: Path) -> list[Finding]:
             out.extend(_sequential_leftovers(root, d))
             continue
         rel = d.relative_to(root) if d != root else Path(".")
-        # reference/ 하위 폴더는 immutable raw 보관이라 규약 검사 대상이 아니다.
+        # evidence/reference/ 하위 폴더는 immutable raw 보관이라 규약 검사 대상이 아니다.
         # 디스크립터도 강제하지 않고, 분화 권고도 하지 않는다 - 원본을 재편하지
         # 않는 것이 원칙이라 "하위 폴더 분화"는 그 안에서 실행 불가능한 권고다.
-        parts = rel.parts
-        in_reference_sub = parts and parts[0] == REFERENCE_DIR and len(parts) > 0 and rel != Path(REFERENCE_DIR)
+        in_reference_sub = bool(reference_rest(rel.as_posix()))
         descriptor = d / DESCRIPTOR_NAME
         if not descriptor.exists() and not in_reference_sub:
             out.append(Finding(VIOLATION, "descriptor", str(rel), "폴더 디스크립터(AGENTS.md) 없음"))
@@ -116,7 +115,7 @@ def check_empty_folders(root: Path) -> list[Finding]:
 
     삭제 대상 잔재인지, 사양만 있고 실체 0건인 동결인지, 첫 실체 대기 중인
     정상 신설인지는 감사자(LLM)가 판단한다. 생성 색인 쪽 파일과 INDEX.yaml,
-    git이 무시하는 항목은 실체로 세지 않는다. reference/<자료 폴더>는 그 폴더
+    git이 무시하는 항목은 실체로 세지 않는다. evidence/reference/<자료 폴더>는 그 폴더
     자신과 아래를 보지 않는다(in_reference_material). 원본 자료의 구조이기 때문이다.
     implementation/<하위 프로젝트> 내부는 content_dirs가 따로 뺀다.
     """
@@ -154,8 +153,7 @@ def check_name_collision(root: Path) -> list[Finding]:
     """
     out: list[Finding] = []
     for d in content_dirs(root):
-        parts = d.relative_to(root).parts if d != root else ()
-        if parts and parts[0] == REFERENCE_DIR:
+        if reference_rest(d.relative_to(root).as_posix()) is not None:
             continue  # immutable raw 영역의 이름은 규약 대상이 아니다
         for sub in sorted(d.iterdir()):
             if not sub.is_dir() or is_excluded(root, sub):
@@ -180,7 +178,7 @@ def check_date_prefix_separator(root: Path) -> list[Finding]:
     """날짜 프리픽스 뒤를 하이픈으로 이은 문서, 폴더를 검출한다 (경고).
 
     규약상 날짜 뒤 제목은 띄어쓰기로 잇는다 (ref: document-temporality.md).
-    루트의 reference/ 하위는 원본 파일명을 바꾸지 않으므로 제외한다. 다른 곳에
+    루트의 evidence/reference/ 하위는 원본 파일명을 바꾸지 않으므로 제외한다. 다른 곳에
     있는 같은 이름의 폴더는 제외하지 않는다. implementation/ 하위 프로젝트
     내부도 문서 규약 대상이 아니므로 그 아래에서는 AGENTS/ 하위만 본다.
     """
@@ -188,7 +186,7 @@ def check_date_prefix_separator(root: Path) -> list[Finding]:
     for path in walk_paths(root):
         rel_path = path.relative_to(root)
         parts = rel_path.parts
-        if parts[0] == REFERENCE_DIR:
+        if reference_rest(rel_path.as_posix()) is not None:
             continue
         if len(parts) >= 2 and parts[0] == IMPLEMENTATION_DIR and parts[1] != "AGENTS":
             continue
@@ -231,7 +229,7 @@ def check_claude_pointers(root: Path) -> list[Finding]:
     규범 폴더가 아닌 폴더에 AGENTS.md가 있으면 같은 폴더에 내용이 `@AGENTS.md`
     (앞뒤 공백 제외)인 CLAUDE.md가 있어야 한다. 없거나 내용이 다르면 경고한다.
     순차 분류 최상위의 자손 폴더는 건너뛴다(남은 CLAUDE.md는
-    check_descriptors가 경고한다). reference/<자료 폴더>는 그 폴더 자신과 아래를
+    check_descriptors가 경고한다). evidence/reference/<자료 폴더>는 그 폴더 자신과 아래를
     보지 않는다(in_reference_material). 그 안의 AGENTS.md는 디스크립터가 아니라
     자료의 파일이기 때문이다. implementation/<하위 프로젝트> 내부는 content_dirs가
     따로 뺀다.

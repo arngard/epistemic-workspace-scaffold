@@ -41,7 +41,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _audit_core import (  # noqa: E402
-    DESCRIPTOR_NAME, FRONT_MATTER_RE, HEADING_RE, LINK_RE, NORMS_DIR_NAME, REFERENCE_DIR,
+    DESCRIPTOR_NAME, FRONT_MATTER_RE, HEADING_RE, IMPLEMENTATION_DIR, LINK_RE, NORMS_DIR_NAME, REFERENCE_DIR,
     EXEMPT_FILENAMES, STATUS_PLACEHOLDER, field_key_pattern, is_history_document,
     in_material_content, is_bundle_path, is_index_file, iter_md_files, nfc, read,
     registered_progress_dirs,
@@ -63,7 +63,7 @@ SOURCE_SECTIONS = ("출처", "근거 자료", "참고", "정한 주체와 시점
 # ("출처: ...", "출처는 ...이다"), 표의 출처 열. 출처를 모른다는 문장과 문서 안의 절을 가리킨 ref:는 뺀다.
 # shortcut: 링크 없이 제목만 적은 내부 문서의 ref:는 외부 대상과 가르지 못한다. 가려진 누락이 드러나면 좁힌다.
 SOURCE_RE = re.compile(
-    rf"https?://|\]\((?:\.\./)+{REFERENCE_DIR}/"
+    r"https?://|\]\((?:\.\./)+(?:evidence/)?reference/"
     r"|\bref: (?![\s\"'“‘,]|이 문서|아래|위(?:의|(?![가-힣])))[^\[)]+(?<!절)(?<!섹션)(?<![\s.])[\s.]*(?:\)|$)"
     r"|출처\**(?::\**|는) (?![^.]*(?:않|못|없|모[르른름]|불명|불분명|미상|미확인|확인이? 필요))"
     r"|\|\s*\**(?:출처|원천)\**\s*\|")
@@ -303,7 +303,7 @@ def present_files(root: Path, base: str) -> "list[str]":
 
 
 def changed_references(root: Path, scope: str) -> "list[str]":
-    """reference/ 원본의 수정, 삭제, 이동 (ref: agent-roles/epistemic-auditor/criteria.md의 git 맥락 항목)."""
+    """evidence/reference/ 원본의 수정, 삭제, 이동 (ref: agent-roles/epistemic-auditor/criteria.md의 git 맥락 항목)."""
     skipped = [f"{REFERENCE_DIR}/{name}" for name in ("AGENTS.md", "CLAUDE.md", "AGENTS/", "INDEX*.md", "INDEX.yaml")]
     skipped += registered_progress_dirs(root)
     # --sparse가 없으면 git이 이력을 줄이며, 기준점이 first-parent 이력 밖일 때 원본을 바꾼 머지를 버린다.
@@ -329,8 +329,9 @@ def changed_documents(root: Path, base: str) -> "tuple[list[str], list[str]]":
         path = Path(rel)
         if path.suffix != ".md" or is_index_file(path.name):
             continue
-        # reference/와 implementation/ 직속의 디스크립터는 자료가 아니라 규범이다.
-        if in_material_content(root, root / rel) and path.parts[1:] != (DESCRIPTOR_NAME,):
+        # evidence/reference/와 implementation/ 직속의 디스크립터는 자료가 아니라 규범이다.
+        if in_material_content(root, root / rel) and path.as_posix() not in (
+                f"{REFERENCE_DIR}/{DESCRIPTOR_NAME}", f"{IMPLEMENTATION_DIR}/{DESCRIPTOR_NAME}"):
             continue
         if rel.startswith(".claude/") or NORMS_DIR_NAME in path.parts or path.name == DESCRIPTOR_NAME:
             norms.append(rel)

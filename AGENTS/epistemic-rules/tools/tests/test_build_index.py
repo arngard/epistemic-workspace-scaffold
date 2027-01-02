@@ -43,8 +43,8 @@ class BuildTest(unittest.TestCase):
         self.write("LICENSE", "x\n")
         self.write(".hidden", "x\n")
         self.write("INDEX.yaml", '"LICENSE":\n  description: 사용 허가\n')
-        self.write("reference/AGENTS.md", FM)
-        self.write("reference/r.pdf", "x\n")
+        self.write("evidence/reference/AGENTS.md", FM)
+        self.write("evidence/reference/r.pdf", "x\n")
 
     def write(self, name, text):
         p = self.root / name
@@ -82,7 +82,7 @@ class BuildTest(unittest.TestCase):
     def test_returns_sorted_posix_paths(self):
         self.assertEqual(
             build(self.root),
-            ["INDEX.md", "reference/INDEX.md", "s/INDEX.md"])
+            ["INDEX.md", "evidence/reference/INDEX.md", "s/INDEX.md"])
 
     def test_writes_lf_bytes(self):
         build(self.root)
@@ -132,11 +132,11 @@ class BuildTest(unittest.TestCase):
         self.assertTrue((self.root / "s/INDEX.md").exists())
 
     def test_reference_subfolder_generated_page_kept(self):
-        self.write("reference/raw/INDEX.md", GEN)
-        self.write("reference/raw/AGENTS/INDEX.md", GEN)
+        self.write("evidence/reference/raw/INDEX.md", GEN)
+        self.write("evidence/reference/raw/AGENTS/INDEX.md", GEN)
         build(self.root)
-        self.assertTrue((self.root / "reference/raw/INDEX.md").exists())
-        self.assertTrue((self.root / "reference/raw/AGENTS/INDEX.md").exists())
+        self.assertTrue((self.root / "evidence/reference/raw/INDEX.md").exists())
+        self.assertTrue((self.root / "evidence/reference/raw/AGENTS/INDEX.md").exists())
 
     def test_hand_written_index_refused(self):
         self.write("s/INDEX.md", "# 내 색인\n")
@@ -168,7 +168,7 @@ class BuildTest(unittest.TestCase):
         code, out, err = self.run_main()
         self.assertEqual(code, 0)
         self.assertEqual(out.splitlines(),
-                         ["INDEX.md", "reference/INDEX.md", "s/INDEX.md"])
+                         ["INDEX.md", "evidence/reference/INDEX.md", "s/INDEX.md"])
         code, out, err = self.run_main()
         self.assertEqual((code, out), (0, ""))
 

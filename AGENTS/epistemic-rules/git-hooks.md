@@ -1,6 +1,6 @@
 ---
 date created: 2026-11-03
-date modified: 2026-12-26
+date modified: 2027-01-02
 tags: [규칙, git, 도구, epistemic-rules]
 description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식과 예, 공개 경계 목록의 설정, 막혔을 때의 예외 처리, 훅이 막지 못하는 경우와 그때 할 일
 ---
@@ -9,7 +9,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
 
 되돌리기 어려운 위반을 커밋, 머지, 푸시 시점에 막고, 기계가 고칠 수 있는 것은 고치고, 판단이 필요한 것은 알린다. 실수를 막는 장치이지 보안 경계가 아니다.
 
-- 막는 것: main에 머지가 아닌 커밋(서브모듈 포인터만 바꾸는 커밋과 등록한 예외는 뺀다)과 그런 커밋이 든 푸시, 원격 main의 강제 푸시와 삭제, `reference/` 원본의 수정, 삭제, 이동, 공개 경계 위반, main 머지에서 형식 감사 위반과 [main 머지 검사](main-merge-checks.md) 실패.
+- 막는 것: main에 머지가 아닌 커밋(서브모듈 포인터만 바꾸는 커밋과 등록한 예외는 뺀다)과 그런 커밋이 든 푸시, 원격 main의 강제 푸시와 삭제, `evidence/reference/` 원본의 수정, 삭제, 이동, 공개 경계 위반, main 머지에서 형식 감사 위반과 [main 머지 검사](main-merge-checks.md) 실패.
 - 고치는 것: 바뀐 문서의 `date modified`, 스킬 사본(`.claude/skills/` -> `.agents/skills/`), 폴더 색인. 머지 커밋에서는 색인만 확인하고, 낡았으면 멈춘다.
 - 알리는 것: 동결 문서의 변경과 삭제, 완료 마크 없이 지운 작업 노드, 착수 등재가 없는 브랜치의 머지, 머지 뒤 남은 브랜치와 워크트리.
 
@@ -27,7 +27,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
   git restore --staged --worktree -- <옮긴 파일...>
   ```
 
-- `reference/` 원본의 변경은 사용자가 정한 것일 때만 커밋 메시지에 `Reference-Change: <사유>` 줄을 넣어 통과시킨다.
+- `evidence/reference/` 원본의 변경은 사용자가 정한 것일 때만 커밋 메시지에 `Reference-Change: <사유>` 줄을 넣어 통과시킨다.
 - main 머지가 막히면 `git merge --abort`로 거두고 작업 브랜치에서 고친 뒤 다시 머지한다. main 위에서 고쳐 마치지 않는다. 거두면 손으로 푼 충돌 내용도 사라지므로, 충돌을 풀었으면 그 파일을 먼저 레포 밖에 복사해 두고 작업 브랜치에 main을 머지해 거기서 푼다. 색인이 낡아 멈춘 머지만 `git commit`으로 마친다.
 - 감사는 머지 시점의 작업 트리를 본다. git이 무시하지 않는 미추적 초안의 위반도 main 머지를 막으므로, 초안을 고치거나 `.tmp/`로 옮긴다.
 
@@ -50,7 +50,7 @@ description: git 훅의 연결, 자손 설정 AGENTS/git-checks.json의 형식�
     {
       "author": "data-bot",
       "message": "data: \\d{4}-\\d{2}-\\d{2} .+",
-      "paths": ["reference/feed", "worklog/feed-log.md"]
+      "paths": ["evidence/reference/feed", "worklog/feed-log.md"]
     }
   ],
   "public": true,
@@ -75,7 +75,7 @@ git config --local epistemic.denylist <목록 파일의 경로>
 ## 훅이 막지 못하는 경우
 
 - 연결하지 않은 클론, 훅 폴더가 없는 클론(초기화하지 않은 서브모듈 등): 어떤 훅도 돌지 않고 git이 알리지 않는다. 세션 시작 요약의 "환경 갱신"이 연결을 점검한다.
-- `--no-verify` 커밋, cherry-pick, revert: 커밋 전 훅과 메시지 훅을 건너뛴다. 색인, 날짜, `reference/` 보호가 빠진다. main 직접 커밋은 이때도 막힌다. 푸시의 `--no-verify`는 푸시 점검을 모두 건너뛴다.
+- `--no-verify` 커밋, cherry-pick, revert: 커밋 전 훅과 메시지 훅을 건너뛴다. 색인, 날짜, `evidence/reference/` 보호가 빠진다. main 직접 커밋은 이때도 막힌다. 푸시의 `--no-verify`는 푸시 점검을 모두 건너뛴다.
 - 부분 스테이징과 경로를 지정한 커밋(`git commit -- <경로>`): 커밋에 낡은 색인이 들 수 있고 날짜와 스킬 사본이 고쳐지지 않는다.
 - 원격 저장소의 화면에서 하는 머지(PR 머지), fast-forward 머지, `--squash` 머지: 형식 감사와 main 머지 검사가 돌지 않는다. 머지 전에 작업 브랜치에서 `audit.py`와 `AGENTS/main-merge-checks/`의 검사를 손으로 돌린다. 머지 뒤에는 그 결과를 체크아웃해 `build_index.py --dry-run`과 `audit.py`를 돌리고, 낡은 색인이 나오면 작업 브랜치에서 다시 만든다.
 - 서브모듈의 훅을 쓰는 레포에서 서브모듈 포인터만 바뀌는 머지: 새 포인터에 맞추기 전의 옛 훅으로 돈다. 서브모듈을 새 포인터에 맞춘 뒤 위와 같이 확인한다.

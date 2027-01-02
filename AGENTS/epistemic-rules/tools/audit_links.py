@@ -149,7 +149,7 @@ def check_section_refs(root: Path) -> list[Finding]:
         rel = str(path.relative_to(root))
         text = FRONT_MATTER_RE.sub("", read(path))
         # 코드 펜스만 제거한다. 인라인 코드는 남긴다 - 섹션명이 경로를 백틱으로
-        # 감쌀 수 있어(예: "`reference/` 폴더 처리") 제거하면 섹션명이 훼손된다.
+        # 감쌀 수 있어(예: "`evidence/reference/` 폴더 처리") 제거하면 섹션명이 훼손된다.
         # 백틱 자체는 normalize_heading이 양측에서 대칭 제거한다.
         text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
         for target, section in SECTION_REF_RE.findall(text):
@@ -315,7 +315,7 @@ def check_imports(root: Path) -> list[Finding]:
 
 # 근거 링크의 범주 순서. 뒤 자리 문서가 앞 자리 문서를 가리킨다
 # (ref: epistemic-structure/AGENTS/epistemic-rules/category-links.md).
-CATEGORY_ORDER = ("knowledge", "direction", "strategy", "ontology", "specification")
+CATEGORY_ORDER = ("experiments", "knowledge", "direction", "strategy", "ontology", "specification")
 # ontology는 용어 링크로 어느 범주에서나 가리킬 수 있어 대상일 때 방향을 보지 않는다.
 ONTOLOGY_RANK = CATEGORY_ORDER.index("ontology")
 # 이 제목 아래 절의 링크는 출처 표기라 방향을 보지 않는다.
@@ -324,15 +324,17 @@ _HEADING_LINE_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 
 
 def category_rank(root: Path, path: Path) -> "int | None":
-    """문서 path의 범주 순서 자리. 자리는 epistemic-structure/ 바로 아래 범주 폴더 이름으로 정한다.
+    """문서 path의 범주 순서 자리. 자리는 evidence/experiments/나 epistemic-structure/ 바로 아래 범주 폴더로 정한다.
     순서 밖(규범 폴더, 디스크립터, CLAUDE.md, 색인, epistemic-structure 직속의 범주 부모 문서,
-    epistemic-structure 밖, 그 밖의 범주 폴더)이면 None.
+    두 폴더 밖, 그 밖의 범주 폴더)이면 None.
     """
     try:
         parts = path.relative_to(os.path.abspath(root)).parts
     except ValueError:
         return None
-    if len(parts) < 3 or parts[0] != "epistemic-structure":
+    if len(parts) < 3:
+        return None
+    if parts[0] != "epistemic-structure" and "/".join(parts[:2]) != EXPERIMENTS_DIR:
         return None
     name = parts[-1]
     if name in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(name) or NORMS_DIR_NAME in parts[:-1]:
@@ -398,10 +400,9 @@ def _is_implementation(root: Path, resolved: "Path | None") -> bool:
 def check_category_order(root: Path) -> list[Finding]:
     """근거 링크(ref:, sub:)의 범주 순서 검사 (위반).
 
-    epistemic-structure/ 아래 범주 문서가 순서 knowledge, direction, strategy, ontology,
-    specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
+    문서가 순서 evidence/experiments, knowledge, direction, strategy, ontology, specification에서 자기보다 뒤 자리 문서를 ref:나 sub:로
     가리키면 위반으로 낸다. 명세 문서가 표지와 관계없이 implementation/ 아래 구현물을 가리켜도
-    위반으로 낸다(구현이 명세를 가리킨다). 이 구현물 경우 밖에서는 출발이나 대상이 순서 밖(category_rank가 None. reference/ 등
+    위반으로 낸다(구현이 명세를 가리킨다). 이 구현물 경우 밖에서는 출발이나 대상이 순서 밖(category_rank가 None. evidence/reference/ 등
     epistemic-structure 밖 포함)이거나 대상이 ontology면 보지 않는다. 같은 자리 안의
     방향, 표지 없는 링크, see: 링크는 보지 않는다(의미 감사 몫). "출처", "근거 자료"
     제목 아래 절(같거나 높은 레벨의 다음 제목 전까지)의 링크와 코드 펜스, 인라인 코드,

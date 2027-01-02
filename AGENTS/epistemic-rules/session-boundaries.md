@@ -1,6 +1,6 @@
 ---
 date created: 2026-07-26
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [agents, 워크스페이스, 운영, epistemic-rules]
 description: 세션 시작 요약이 모으는 것과 처리 기준, 끊긴 작업을 이어받는 기준, 다른 세션의 산출물을 건드리지 않는 이유
 ---
@@ -18,7 +18,7 @@ description: 세션 시작 요약이 모으는 것과 처리 기준, 끊긴 작�
 3. 의미 감사 트리거의 판정. 충족이면 맡은 일에 착수하기 전에 의미 감사의 단위 작업을 따로 시작해 semantic-audit 스킬을 따른다. 사용자의 요청이 따로 있으면 감사가 먼저임을 알리고, 사용자가 미루자고 할 때만 미룬다.
 4. STATUS에 의미 감사 밖의 행이 있으면 그 행의 마지막 수행과 주기 조건. 주기를 넘긴 것을 수행한다.
 5. 환경의 미적용 갱신. 있으면 workspace-setup 스킬을 따른다.
-6. `reference/`의 미처리 자료. ingest 스킬로 처리한다.
+6. `evidence/reference/`의 미처리 자료. ingest 스킬로 처리한다.
 
 ## 끊김, 재진입
 

@@ -28,7 +28,7 @@ class Base(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
         for rel in (E + "/specification/s.md", E + "/ontology/o.md",
-                    E + "/direction/d.md", "reference/r.md"):
+                    E + "/direction/d.md", "evidence/reference/r.md"):
             self.write(rel, FM)
         self.write(E + "/strategy/p.md", RESP_FM)
 
@@ -97,8 +97,17 @@ class CategoryOrderTest(Base):
         self.assertEqual(self.found(), [])
 
     def test_reference_target_exempt(self):
-        self.write(E + "/ontology/o.md", FM + "ref: [r.md](../../reference/r.md)\n")
+        self.write(E + "/ontology/o.md", FM + "ref: [r.md](../../evidence/reference/r.md)\n")
         self.assertEqual(self.found(), [])
+
+    def test_experiments_come_first(self):
+        self.write("evidence/experiments/2026-01-01 x.md", FM + "ref: [k.md](../../epistemic-structure/knowledge/k.md)\n"
+                   "용어 (ref: [o.md](../../epistemic-structure/ontology/o.md))\n"
+                   "## 출처\n\nref: [s.md](../../epistemic-structure/specification/s.md)\n")
+        self.know("ref: [x](../../evidence/experiments/2026-01-01%20x.md)\n")
+        got = self.found()
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("(experiments -> knowledge)", got[0][2])
 
     def test_see_exempt(self):
         self.know("see: [s.md](../specification/s.md)\n(see: [s.md](../specification/s.md))\n")

@@ -29,17 +29,17 @@ FM = "---\ndate created: 2026-01-01\ndate modified: 2026-01-01\ntags:\n  - test\
 
 # 자손 디스크립터에서 흔한 꼴: 등재 경로와 git 경로지정 예시가 한 항목에 같이 있다.
 REGISTRY = FM + """
-# `reference/` 디스크립터
+# `evidence/reference/` 디스크립터
 
 덮어쓰기와 보태기 목록:
 
 - 진척 기록 폴더의 원본 불변 점검 제외: 상류 규범에 보탠다. 진척 기록 폴더
-  `reference/src/AGENTS/`를 점검에서 뺀다. 경로지정에
-  `":(exclude)reference/src/AGENTS/"`를 더한다.
-- 다른 항목: `reference/AGENTS/`는 규범 폴더다.
+  `evidence/reference/src/AGENTS/`를 점검에서 뺀다. 경로지정에
+  `":(exclude)evidence/reference/src/AGENTS/"`를 더한다.
+- 다른 항목: `evidence/reference/AGENTS/`는 규범 폴더다.
 
 ```text
-`reference/fenced/AGENTS/`
+`evidence/reference/fenced/AGENTS/`
 ```
 """
 
@@ -62,10 +62,10 @@ class ProgressRegistryTest(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
         self.write("AGENTS.md", FM)
-        self.write("reference/AGENTS.md", REGISTRY)
-        self.write("reference/src/data.md", "raw\n")
-        self.write("reference/src/AGENTS/points.md", FM)
-        self.write("reference/other/AGENTS/points.md", "no front matter\n")
+        self.write("evidence/reference/AGENTS.md", REGISTRY)
+        self.write("evidence/reference/src/data.md", "raw\n")
+        self.write("evidence/reference/src/AGENTS/points.md", FM)
+        self.write("evidence/reference/other/AGENTS/points.md", "no front matter\n")
 
     def write(self, rel, text):
         p = self.root / rel
@@ -76,31 +76,31 @@ class ProgressRegistryTest(unittest.TestCase):
         return {p.relative_to(self.root).as_posix() for p in iter_md_files(self.root)}
 
     def test_registry_parsed(self):
-        self.assertEqual(registered_progress_dirs(self.root), ("reference/src/AGENTS/",))
+        self.assertEqual(registered_progress_dirs(self.root), ("evidence/reference/src/AGENTS/",))
 
     def test_norms_folder_and_nested_agents_not_registered(self):
-        self.write("reference/AGENTS.md", FM + "`reference/AGENTS/`\n`reference/AGENTS/x/AGENTS/`\n")
+        self.write("evidence/reference/AGENTS.md", FM + "`evidence/reference/AGENTS/`\n`evidence/reference/AGENTS/x/AGENTS/`\n")
         self.assertEqual(registered_progress_dirs(self.root), ())
 
     def test_deep_material_folder(self):
-        self.write("reference/AGENTS.md", FM + "- `reference/a/b/AGENTS/`\n")
-        self.assertEqual(registered_progress_dirs(self.root), ("reference/a/b/AGENTS/",))
+        self.write("evidence/reference/AGENTS.md", FM + "- `evidence/reference/a/b/AGENTS/`\n")
+        self.assertEqual(registered_progress_dirs(self.root), ("evidence/reference/a/b/AGENTS/",))
 
     def test_without_descriptor(self):
-        (self.root / "reference/AGENTS.md").unlink()
+        (self.root / "evidence/reference/AGENTS.md").unlink()
         self.assertEqual(registered_progress_dirs(self.root), ())
 
     def test_registered_progress_audited(self):
         rels = self.rels()
-        self.assertIn("reference/src/AGENTS/points.md", rels)
-        self.assertNotIn("reference/src/data.md", rels)
-        self.assertNotIn("reference/other/AGENTS/points.md", rels)
+        self.assertIn("evidence/reference/src/AGENTS/points.md", rels)
+        self.assertNotIn("evidence/reference/src/data.md", rels)
+        self.assertNotIn("evidence/reference/other/AGENTS/points.md", rels)
 
     def test_registered_progress_front_matter_checked(self):
-        self.write("reference/src/AGENTS/bad.md", "no front matter\n")
+        self.write("evidence/reference/src/AGENTS/bad.md", "no front matter\n")
         found = [(f.severity, f.path) for f in check_front_matter(self.root)]
-        self.assertIn((VIOLATION, "reference/src/AGENTS/bad.md"), found)
-        self.assertNotIn((VIOLATION, "reference/other/AGENTS/points.md"), found)
+        self.assertIn((VIOLATION, "evidence/reference/src/AGENTS/bad.md"), found)
+        self.assertNotIn((VIOLATION, "evidence/reference/other/AGENTS/points.md"), found)
 
     def test_cli_lists_registered_folders(self):
         r = subprocess.run(
@@ -108,10 +108,10 @@ class ProgressRegistryTest(unittest.TestCase):
              "--progress-folders", str(self.root)],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8"))
-        self.assertEqual(r.stdout.decode("utf-8").splitlines(), ["reference/src/AGENTS/"])
+        self.assertEqual(r.stdout.decode("utf-8").splitlines(), ["evidence/reference/src/AGENTS/"])
 
     def test_cli_empty_registry(self):
-        (self.root / "reference/AGENTS.md").unlink()
+        (self.root / "evidence/reference/AGENTS.md").unlink()
         r = subprocess.run(
             [sys.executable, "-B", os.path.join(TOOLS, "audit.py"),
              "--progress-folders", str(self.root)],
@@ -121,7 +121,7 @@ class ProgressRegistryTest(unittest.TestCase):
 
 
 class MaterialFolderScopeTest(unittest.TestCase):
-    """reference/<자료 폴더>는 그 폴더 자신과 아래를 실체 0건 폴더 검사와 CLAUDE.md 포인터 검사에서 뺀다.
+    """evidence/reference/<자료 폴더>는 그 폴더 자신과 아래를 실체 0건 폴더 검사와 CLAUDE.md 포인터 검사에서 뺀다.
 
     implementation/<하위 프로젝트>도 같은 판정(in_material_content)으로 빠지지만,
     두 검사가 쓰는 content_dirs가 이미 그 안을 돌지 않으므로 여기서는 reference만 본다.
@@ -131,32 +131,32 @@ class MaterialFolderScopeTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
-        for rel in ("AGENTS.md", "reference/AGENTS.md"):
+        for rel in ("AGENTS.md", "evidence/reference/AGENTS.md"):
             p = self.root / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(FM, encoding="utf-8")
 
     def test_empty_folder_inside_material_skipped(self):
-        (self.root / "reference/src/empty").mkdir(parents=True)
-        (self.root / "reference/src/a.md").write_text("x", encoding="utf-8")
+        (self.root / "evidence/reference/src/empty").mkdir(parents=True)
+        (self.root / "evidence/reference/src/a.md").write_text("x", encoding="utf-8")
         (self.root / "notes").mkdir()
         (self.root / "notes/AGENTS.md").write_text(FM, encoding="utf-8")
         found = {f.path for f in check_empty_folders(self.root)}
-        self.assertNotIn("reference/src/empty", found)
+        self.assertNotIn("evidence/reference/src/empty", found)
         self.assertIn("notes", found)
 
     def test_reference_predicate_excludes_implementation(self):
-        self.assertTrue(in_reference_material(self.root, self.root / "reference/src"))
+        self.assertTrue(in_reference_material(self.root, self.root / "evidence/reference/src"))
         self.assertFalse(in_reference_material(self.root, self.root / "implementation/proj"))
         self.assertTrue(in_implementation_project(self.root, self.root / "implementation/proj"))
 
     def test_descriptor_copy_inside_material_needs_no_pointer(self):
-        (self.root / "reference/src/sub").mkdir(parents=True)
-        (self.root / "reference/src/sub/AGENTS.md").write_text("x", encoding="utf-8")
+        (self.root / "evidence/reference/src/sub").mkdir(parents=True)
+        (self.root / "evidence/reference/src/sub/AGENTS.md").write_text("x", encoding="utf-8")
         (self.root / "notes").mkdir()
         (self.root / "notes/AGENTS.md").write_text(FM, encoding="utf-8")
         found = {f.path for f in check_claude_pointers(self.root)}
-        self.assertNotIn("reference/src/sub", found)
+        self.assertNotIn("evidence/reference/src/sub", found)
         self.assertIn("notes", found)
 
 
@@ -421,7 +421,7 @@ class DatePrefixScopeTest(unittest.TestCase):
         p.write_text(FM, encoding="utf-8")
 
     def test_only_root_reference_skipped(self):
-        self.write("reference/2026-01-01-raw.md")
+        self.write("evidence/reference/2026-01-01-raw.md")
         self.write("epistemic-structure/reference/2026-01-01-note.md")
         found = [f.path for f in check_date_prefix_separator(self.root)]
         self.assertEqual(found, ["epistemic-structure/reference/2026-01-01-note.md"])

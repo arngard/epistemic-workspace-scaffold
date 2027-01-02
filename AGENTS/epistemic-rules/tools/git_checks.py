@@ -8,8 +8,8 @@
     prepare-commit-msg  main에 머지가 아닌 커밋을 막는다. MERGE_HEAD가 있으면 머지다.
         부모 없는 첫 커밋, 서브모듈 포인터만 바꾼 커밋, 등록한 예외 커밋, 머지 커밋이나
         첫 커밋의 amend는 통과한다.
-    commit-msg  reference/ 원본의 수정, 삭제, 이동을 막는다. 새 자료의 추가, 폴더 색인,
-        AGENTS.md, CLAUDE.md, AGENTS/, reference/AGENTS.md가 등재한 진척 기록 폴더는
+    commit-msg  evidence/reference/ 원본의 수정, 삭제, 이동을 막는다. 새 자료의 추가, 폴더 색인,
+        AGENTS.md, CLAUDE.md, AGENTS/, evidence/reference/AGENTS.md가 등재한 진척 기록 폴더는
         통과한다. 메시지에 "Reference-Change: <사유>" 줄이 있으면 통과한다. 머지는 모든
         부모와 다른 것만 본다.
     pre-push  표준 입력의 참조마다 본다. 원격 main의 삭제와 강제 푸시, 등록한 예외가
@@ -22,7 +22,7 @@
         설정이 없으면 알린다.
     pre-commit  바뀐 문서의 date modified를 KST 오늘로 올리고, .claude/skills의 SKILL.md를
         .agents/skills에 맞춰 스테이지에 더한다. 새로 더한 문서, 태그나 date modified만
-        바뀐 문서, reference/, 동결 문서(date closed), 상류 묶음, 출고 상태의 TASK_TREE.md와
+        바뀐 문서, evidence/reference/, 동결 문서(date closed), 상류 묶음, 출고 상태의 TASK_TREE.md와
         STATUS.md(STATUS에 수행 시각이 하나도 없음), 스테이지와 작업 트리가 다른 파일은 고치지
         않는다. 경로를 지정한 커밋(git commit -- <경로>)은 훅이 더한
         것이 본 색인에 남지 않아 고치지 않고 알린다. 머지 커밋과 첫 커밋에서는 돌지
@@ -59,7 +59,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from _audit_core import (
-    DESCRIPTOR_NAME, FRONT_MATTER_RE, NORMS_DIR_NAME, REFERENCE_DIR,
+    DESCRIPTOR_NAME, FRONT_MATTER_RE, NORMS_DIR_NAME, REFERENCE_DIR, reference_rest,
     field_key_pattern, in_progress_dir, is_bundle_path, is_index_file, nfc,
     registered_progress_dirs)
 from _tags_core import TagFormatError, find_tags_block
@@ -402,7 +402,7 @@ def check_push(event: str, root: Path, args: "list[str]") -> None:
         check_denylist(root, args[0], refs, words)
 
 
-# --- reference/ 원본 ---
+# --- evidence/reference/ 원본 ---
 
 def check_reference(event: str, root: Path, args: "list[str]") -> None:
     if rev(root, "HEAD") is None:
@@ -410,10 +410,10 @@ def check_reference(event: str, root: Path, args: "list[str]") -> None:
     progress = registered_progress_dirs(root)
 
     def original(path: str) -> bool:
-        parts = nfc(path).split("/")
-        if parts[0] != REFERENCE_DIR or len(parts) < 2 or parts[1] == NORMS_DIR_NAME:
+        rest = reference_rest(nfc(path))
+        if not rest or rest[0] == NORMS_DIR_NAME:
             return False
-        if len(parts) == 2 and (parts[1] in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(parts[1])):
+        if len(rest) == 1 and (rest[0] in (DESCRIPTOR_NAME, "CLAUDE.md") or is_index_file(rest[0])):
             return False
         return not in_progress_dir(path, progress)
 
@@ -424,9 +424,9 @@ def check_reference(event: str, root: Path, args: "list[str]") -> None:
     message = Path(args[0]).read_text(encoding="utf-8", errors="replace")
     if found and not REFERENCE_TRAILER_RE.search(message):
         raise Blocked(
-            "reference/ 원본은 고치거나 지우거나 옮기지 않는다." + listed(found)
+            f"{REFERENCE_DIR}/ 원본은 고치거나 지우거나 옮기지 않는다." + listed(found)
             + "\n사용자가 정한 변경이면 메시지에 'Reference-Change: <사유>' 줄을 넣는다. "
-            "아니면 스테이지에서 뺀다.", "git restore --staged -- reference/")
+            "아니면 스테이지에서 뺀다.", f"git restore --staged -- {REFERENCE_DIR}/")
 
 
 # --- 커밋 전 수정과 알림 ---
@@ -453,7 +453,7 @@ def content_key(text: str) -> str:
 
 
 def changed_docs(root: Path) -> "list[tuple[Change, str, str]]":
-    """내용이 바뀌거나 지워지거나 옮기며 바뀐 .md 문서의 (항목, 앞 내용, 뒤 내용). reference/는 뺀다."""
+    """내용이 바뀌거나 지워지거나 옮기며 바뀐 .md 문서의 (항목, 앞 내용, 뒤 내용). evidence/reference/는 뺀다."""
     found = [c for c in staged_changes(root, "HEAD", "-M")
              if c.status in "MDR" and c.path.endswith(".md") and c.old_mode.startswith("100")
              and not c.path.startswith(REFERENCE_DIR + "/")]

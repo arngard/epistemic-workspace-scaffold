@@ -54,8 +54,8 @@ def check_index_files(root: Path) -> list[Finding]:
     색인 폴더가 아닌 폴더(규범 폴더 포함)의 INDEX*.md, INDEX.yaml은 위반이다.
     그 가운데 생성 머리말로 시작하는 쪽은 색인 폴더에서 빠진 폴더에 남은
     것이라 생성기로 지우라고 알린다. 순회는 생성기의 지우기와 같은
-    non_index_dirs다. reference/ 하위 폴더는 원본 자료라 보지 않는다. 다만
-    규범 폴더 reference/AGENTS/와 그 아래는 본다(iter_md_files와 같은 예외).
+    non_index_dirs다. evidence/reference/ 하위 폴더는 원본 자료라 보지 않는다. 다만
+    규범 폴더 evidence/reference/AGENTS/와 그 아래는 본다(iter_md_files와 같은 예외).
     중첩 레포 안은 content_dirs가 이미 뺀다. 색인 폴더 판정이 IndexFormatError를 내면
     위반 1건만 내고 끝낸다. 렌더가 IndexFormatError를 내면 위반 1건을 내고 내용
     비교만 건너뛴다.
@@ -74,7 +74,7 @@ def check_index_files(root: Path) -> list[Finding]:
         for p in sorted(d.iterdir()):
             if not is_index_file(p.name):
                 continue
-            # 생성기는 reference/ 하위(규범 폴더 포함)를 지우지 않으므로 기존 문구를 낸다.
+            # 생성기는 evidence/reference/ 하위(규범 폴더 포함)를 지우지 않으므로 기존 문구를 낸다.
             if (INDEX_PAGE_RE.match(p.name) and p.is_file()
                     and not in_reference_subfolder(root, d)
                     and is_generated_page(p)):
@@ -162,10 +162,10 @@ def check_index_sources(root: Path) -> list[Finding]:
     """색인 설명 원본(front matter description, INDEX.yaml) 검사 (경고).
 
     색인 폴더마다 본다. md 문서의 description 형식 오류와 길이 초과,
-    INDEX.yaml 항목의 대상 부재, reference/ 밖에서 md 문서를 가리키는 항목,
-    동명 문서가 있는 폴더 항목, 알 수 없는 키, 설명 길이 초과, reference/
-    항목의 status 누락이나 어휘 밖 값, reference/ 직속의 미등록 항목,
-    순차 분류로 선언된 폴더 INDEX.yaml의 "." 밖 항목, reference/ 밖 항목의
+    INDEX.yaml 항목의 대상 부재, evidence/reference/ 밖에서 md 문서를 가리키는 항목,
+    동명 문서가 있는 폴더 항목, 알 수 없는 키, 설명 길이 초과, evidence/reference/
+    항목의 status 누락이나 어휘 밖 값, evidence/reference/ 직속의 미등록 항목,
+    순차 분류로 선언된 폴더 INDEX.yaml의 "." 밖 항목, evidence/reference/ 밖 항목의
     쓰이지 않는 status 키, 설명(description, "."의 structure나 flat)의 비ASCII 문장
     부호를 경고한다. 생성 색인 쪽은 항목 20에서 빠지므로 문장 부호는 고칠 수
     있는 원본 위치에서 알린다. "." 항목은 키 검사와 대상 부재
@@ -241,7 +241,7 @@ def check_index_sources(root: Path) -> list[Finding]:
                 warn(name, f"설명 {len(desc)}자 (> {INDEX_DESC_LIMIT})")
             punct(name, "description", desc)
             if not in_ref and "status" in fields:
-                warn(name, "쓰이지 않는 키 status. 처리 상태는 reference/ 항목에만 둔다")
+                warn(name, "쓰이지 않는 키 status. 처리 상태는 evidence/reference/ 항목에만 둔다")
             if in_ref:
                 status = fields.get("status")
                 if status is None:

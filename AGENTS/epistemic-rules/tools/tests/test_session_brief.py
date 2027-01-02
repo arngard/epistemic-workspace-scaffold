@@ -362,7 +362,7 @@ class UnmergedBranchesTest(TempRepo):
 
 class PendingReferencesTest(TempDir):
     def test_pending_states_only(self):
-        self.write("reference/INDEX.md", (
+        self.write("evidence/reference/INDEX.md", (
             "# reference 색인\n\n"
             "- [a/](a/) - `처리 대기` 아직 통합 전\n"
             "- [b.md](b.md) - `보관용` 보관\n"
@@ -372,10 +372,10 @@ class PendingReferencesTest(TempDir):
         self.assertEqual([i.split(" ")[0] for i in items], ["[a/](a/)", "[c.md](c.md)"])
 
     def test_all_index_pages_in_order(self):
-        self.write("reference/INDEX.md", "- [a.md](a.md) - `미등록`\n")
-        self.write("reference/INDEX2.md", "- [b.md](b.md) - `처리 대기`\n")
-        self.write("reference/INDEX10.md", "- [c.md](c.md) - `미등록`\n")
-        self.write("reference/INDEX.yaml", "- [z.md](z.md) - `미등록`\n")
+        self.write("evidence/reference/INDEX.md", "- [a.md](a.md) - `미등록`\n")
+        self.write("evidence/reference/INDEX2.md", "- [b.md](b.md) - `처리 대기`\n")
+        self.write("evidence/reference/INDEX10.md", "- [c.md](c.md) - `미등록`\n")
+        self.write("evidence/reference/INDEX.yaml", "- [z.md](z.md) - `미등록`\n")
         items = pending_references(self.root)
         self.assertEqual([i.split(" ")[0] for i in items], ["[a.md](a.md)", "[b.md](b.md)", "[c.md](c.md)"])
 
@@ -388,13 +388,13 @@ class ParseAuditTest(unittest.TestCase):
         out = (
             "VIOLATION [link] a.md: 깨진 링크\n"
             "WARNING   [size] b.md: 분량\n"
-            "WARNING   [index] reference/INDEX.yaml: 대상 자료가 없다\n"
+            "WARNING   [index] evidence/reference/INDEX.yaml: 대상 자료가 없다\n"
             "\n감사 완료: 위반 1건, 경고 2건 (/x)\n"
         )
         self.assertEqual(parse_audit(1, out), [
             "감사 완료: 위반 1건, 경고 2건 (/x)",
             "VIOLATION [link] a.md: 깨진 링크",
-            "WARNING   [index] reference/INDEX.yaml: 대상 자료가 없다",
+            "WARNING   [index] evidence/reference/INDEX.yaml: 대상 자료가 없다",
         ])
 
     def test_missing_summary_reported(self):
@@ -617,14 +617,14 @@ class WorkingFolderPathTest(TempRepo):
         out = (
             "VIOLATION [link] a b/c.md: 깨진 링크: x.md\n"
             "VIOLATION [ext:x] .: 레포 전체\n"
-            "WARNING   [index] reference/INDEX.yaml: 대상 자료가 없다\n"
+            "WARNING   [index] evidence/reference/INDEX.yaml: 대상 자료가 없다\n"
             "\n감사 완료: 위반 2건, 경고 1건 (/x)\n"
         )
         self.assertEqual(parse_audit(1, out, "repo/"), [
             "감사 완료: 위반 2건, 경고 1건 (/x)",
             "VIOLATION [link] repo/a b/c.md: 깨진 링크: x.md",
             "VIOLATION [ext:x] repo: 레포 전체",
-            "WARNING   [index] repo/reference/INDEX.yaml: 대상 자료가 없다",
+            "WARNING   [index] repo/evidence/reference/INDEX.yaml: 대상 자료가 없다",
         ])
         self.assertEqual(parse_audit(1, out)[1], "VIOLATION [link] a b/c.md: 깨진 링크: x.md")
 
@@ -979,7 +979,7 @@ class TodoTest(TempRepo):
         return text.split(f"## {title}\n", 1)[1].split("\n\n", 1)[0].splitlines()
 
     def test_only_sections_with_findings(self):
-        self.write("reference/INDEX.md", "- [a](a.md) - `미등록`\n")
+        self.write("evidence/reference/INDEX.md", "- [a](a.md) - `미등록`\n")
         with mock.patch.object(session_brief, "run_tool", return_value=(0, "미충족: 시험")), \
                 mock.patch.object(session_brief, "setup_lines", return_value=["환경 갱신 없음"]):
             _, text = run_main(str(self.root), "--no-audit", "--no-fetch")

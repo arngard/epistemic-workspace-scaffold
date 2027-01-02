@@ -114,8 +114,8 @@ class SequentialTest(unittest.TestCase):
         self.assertEqual(sequential_tops(self.root), [self.root / "s"])
 
     def test_reference_subfolder_not_top(self):
-        self.write("reference/r/AGENTS.md", FM)
-        self.write("reference/r/INDEX.yaml", DECL)
+        self.write("evidence/reference/r/AGENTS.md", FM)
+        self.write("evidence/reference/r/INDEX.yaml", DECL)
         self.assertEqual(sequential_tops(self.root), [self.root / "s"])
 
     def test_under_sequential(self):

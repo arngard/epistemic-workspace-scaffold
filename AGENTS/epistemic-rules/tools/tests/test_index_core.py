@@ -334,8 +334,8 @@ class RenderTest(unittest.TestCase):
         self.write("LICENSE", "x\n")
         self.write(".hidden", "x\n")
         self.write("INDEX.yaml", '"LICENSE":\n  description: 사용 허가\n')
-        self.write("reference/AGENTS.md", FM)
-        self.write("reference/r.pdf", "x\n")
+        self.write("evidence/reference/AGENTS.md", FM)
+        self.write("evidence/reference/r.pdf", "x\n")
 
     def write(self, name, text):
         p = self.root / name
@@ -351,18 +351,18 @@ class RenderTest(unittest.TestCase):
 
     def test_dirs(self):
         rels = [d.relative_to(self.root).as_posix() for d in index_dirs(self.root)]
-        self.assertEqual(rels, [".", "reference", "s"])
+        self.assertEqual(rels, [".", "evidence/reference", "s"])
 
     def test_entries_root(self):
         names = [e.name for e in list_entries(self.root, self.root)]
-        self.assertEqual(names, ["LICENSE", "reference/", "s.md"])
+        self.assertEqual(names, ["LICENSE", "evidence/", "s.md"])
 
     def test_pair_merged(self):
         e = [e for e in list_entries(self.root, self.root) if e.name == "s.md"][0]
         self.assertEqual([t for _, t in e.links], ["s.md", "s/INDEX.md"])
 
     def test_unregistered(self):
-        e = list_entries(self.root, self.root / "reference")[0]
+        e = list_entries(self.root, self.root / "evidence/reference")[0]
         self.assertEqual(e.status, "미등록")
 
     def test_render_twice_equal(self):
@@ -427,7 +427,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn("# 색인", lines)
         self.assertIn("- [LICENSE](LICENSE) - 사용 허가", lines)
         # R8: 짝 없는 색인 폴더
-        self.assertIn("- [reference/](reference/INDEX.md)", lines)
+        self.assertIn("- [evidence/](evidence/)", lines)
         self.assertIn("- [s.md](s.md), [s/INDEX.md](s/INDEX.md) - 문서 설명",
                       lines)
         self.assertTrue(text.endswith("\n") and not text.endswith("\n\n"))
@@ -461,7 +461,7 @@ class RenderTest(unittest.TestCase):
         for name in names:
             self.write(name, "x\n")
         names = [e.name for e in list_entries(self.root, self.root)]
-        self.assertEqual(names, ["LICENSE", "reference/", "s.md"])
+        self.assertEqual(names, ["LICENSE", "evidence/", "s.md"])
 
     def test_symlink_excluded(self):
         try:
@@ -477,32 +477,32 @@ class RenderTest(unittest.TestCase):
         self.assertIn("(항목 없음)", text.split("\n"))
 
     def test_reference_status_and_md_desc(self):
-        self.write("reference/a.md", FM)
-        self.write("reference/INDEX.yaml",
+        self.write("evidence/reference/a.md", FM)
+        self.write("evidence/reference/INDEX.yaml",
                    '"r.pdf":\n  description: 원문\n  status: 처리됨\n'
                    '"a.md":\n  description: 자료\n')
-        es = {e.name: e for e in list_entries(self.root, self.root / "reference")}
+        es = {e.name: e for e in list_entries(self.root, self.root / "evidence/reference")}
         self.assertEqual(es["r.pdf"].status, "처리됨")
         self.assertEqual(es["r.pdf"].description, "원문")
         self.assertIsNone(es["a.md"].status)
         self.assertEqual(es["a.md"].description, "자료")  # front matter 아님
-        text = self.page("reference/INDEX.md")
+        text = self.page("evidence/reference/INDEX.md")
         self.assertIn("- [r.pdf](r.pdf) - `처리됨` 원문", text)
         self.assertIn("- [a.md](a.md) - 자료", text)
 
     def test_unregistered_rendered(self):
         self.assertIn("- [r.pdf](r.pdf) - `미등록`",
-                      self.page("reference/INDEX.md").split("\n"))
+                      self.page("evidence/reference/INDEX.md").split("\n"))
 
     def test_reference_subfolder_not_index_dir(self):
-        # R5: reference/X/ 이하는 색인 폴더가 아니다
-        self.write("reference/raw/AGENTS.md", FM)
-        self.write("reference/raw/INDEX.yaml", "깨진 내용\n")
-        self.assertNotIn("reference/raw", self.rels(index_dirs(self.root)))
-        e = [e for e in list_entries(self.root, self.root / "reference")
+        # R5: evidence/reference/X/ 이하는 색인 폴더가 아니다
+        self.write("evidence/reference/raw/AGENTS.md", FM)
+        self.write("evidence/reference/raw/INDEX.yaml", "깨진 내용\n")
+        self.assertNotIn("evidence/reference/raw", self.rels(index_dirs(self.root)))
+        e = [e for e in list_entries(self.root, self.root / "evidence/reference")
              if e.name == "raw/"][0]
         self.assertEqual(e.links, (("raw/", "raw/"),))
-        self.assertNotIn(self.root / "reference/raw/INDEX.md",
+        self.assertNotIn(self.root / "evidence/reference/raw/INDEX.md",
                          render_all(self.root))
 
     def test_norms_and_implementation(self):
@@ -641,8 +641,8 @@ class RenderTest(unittest.TestCase):
         paths = entry_paths(self.root)
         self.assertEqual(paths, sorted(paths))
         rels = self.rels(paths)
-        for rel in ("LICENSE", "s.md", "s", "s/x.md", "reference",
-                    "reference/r.pdf", "impl", "impl/sub", "q"):
+        for rel in ("LICENSE", "s.md", "s", "s/x.md", "evidence",
+                    "evidence/reference/r.pdf", "impl", "impl/sub", "q"):
             self.assertIn(rel, rels)
         for rel in ("AGENTS.md", ".hidden", "INDEX.yaml", "q/2026.md",
                     "AGENTS", "s/AGENTS.md"):
