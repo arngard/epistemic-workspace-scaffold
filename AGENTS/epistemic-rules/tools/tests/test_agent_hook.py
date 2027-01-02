@@ -1,4 +1,4 @@
-"""응답 종료 훅 시험 (알림 조건, 같은 상태의 재알림 억제, 조용한 종료)."""
+"""에이전트 훅 시험 (응답 종료의 알림 조건과 재알림 억제, 커밋 전 확인의 명령 판정과 한 번만 묻기)."""
 
 import json
 import os
@@ -6,13 +6,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 HOOK = Path(__file__).resolve().parent.parent / "agent_hook.py"
+sys.path.insert(0, str(HOOK.parent))
 
 
-class StopTest(unittest.TestCase):
+class HookTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -43,6 +45,8 @@ class StopTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         return proc.stdout.decode("ascii"), proc.stderr
 
+
+class StopTest(HookTest):
     def notice(self, **event):
         out, err = self.run_hook(**event)
         self.assertEqual(err, b"")
@@ -195,6 +199,109 @@ class StopTest(unittest.TestCase):
             for out in (start, compact):
                 self.assertIn("세션 시작 요약: 레포", out["hookSpecificOutput"]["additionalContext"])
             self.assertEqual(stop["decision"], "block")
+
+
+class CommitTest(HookTest):
+    def ask(self, command, session="s1", **event):
+        out, err = self.run_hook(args=("commit",), session_id=session, tool_input={"command": command}, **event)
+        self.assertEqual(err, b"")
+        if not out:
+            return None
+        body = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual((body["hookEventName"], body["permissionDecision"]), ("PreToolUse", "deny"))
+        return body["permissionDecisionReason"]
+
+    def test_asks_once_per_session_and_head(self):
+        self.assertIn("기록하는 때", self.ask("git add -A && git commit -m a"))
+        self.assertIsNone(self.ask("git commit -m 고친-메시지"))
+        self.assertIsNotNone(self.ask("git commit -m a", session="s2"))
+        self.assertIsNone(self.ask("git commit -m a"))
+        self.git("commit", "-q", "--allow-empty", "-m", "a")
+        self.assertIsNotNone(self.ask("git commit -m b"))
+
+    def test_commands(self):
+        import agent_hook
+        for command in ("git commit", "git.exe commit -m x", "/usr/bin/git -c a.b=c commit", "X=1 git commit",
+                        "git status; git commit", "git add . &&\n  git commit", "(git commit)", "if git commit; then :; fi",
+                        "git add \\\n a && git commit", "& git commit", "git commit -m \"$(cat <<'EOF'\n글\nEOF\n)\"",
+                        "cat > m <<'EOF'\ndon't\nEOF\ngit commit -F m", "# don't\ngit commit",
+                        "git add . # don't\ngit commit -m 'x'", "echo 'it'\\''s' && git commit -m 'x'",
+                        "echo \"a\n# b\" && git commit", "cat <<< foo\ngit commit\nfoo", "while ! git commit; do :; done"):
+            self.assertEqual(agent_hook.commit_folders(command, self.root), [self.root], command)
+        for command in ("git log --grep commit", "echo 'git commit'", 'echo "a; git commit"', "git commit --dry-run",
+                        "git commit-tree x", "grep -n git commit", "cat <<EOF\ngit commit\nEOF", "# git commit",
+                        "$m = @'\ngit commit\n'@", "python unit_task.py finish", "git commit --short",
+                        "cat <<'END-MSG'\ngit commit\nEND-MSG", "cat <<EOF\nEOF is\ngit commit\nEOF"):
+            self.assertEqual(agent_hook.commit_folders(command, self.root), [], command)
+
+    def test_folder_follows_cd_and_dash_c(self):
+        import agent_hook
+        sub = self.root / "하위 폴더"
+        (sub / "안").mkdir(parents=True)
+        for command, want in (("cd '하위 폴더' && git commit", sub), ("git -C '하위 폴더' commit", sub),
+                              ("cd '하위 폴더' && git -C 안 commit", sub / "안"),
+                              ("(cd '하위 폴더' && git status); git commit", self.root),
+                              ("W='하위 폴더'; cd \"$W\" && git -C \"${W}\" status; git commit", sub),
+                              ("Set-Location -LiteralPath '하위 폴더'; git commit", sub),
+                              ("Push-Location '하위 폴더'; git commit", sub), ("pushd '하위 폴더'; popd; git commit", self.root)):
+            self.assertEqual(agent_hook.commit_folders(command, self.root), [want], command)
+
+    def test_long_commands_are_fast(self):
+        import agent_hook
+        for text in ('\\"' * 50000, '"' + '\\"' * 50000, "<<EOF\n" * 20000, "x = 1 << value\n" * 7000):
+            started = time.monotonic()
+            agent_hook.commit_folders(text + " commit", self.root)
+            self.assertLess(time.monotonic() - started, 2, text[:10])
+
+    def test_each_worktree_is_asked(self):
+        tree = self.base / "wt"
+        self.git("worktree", "add", "-q", "-b", "docs/y", str(tree))
+        self.assertIsNotNone(self.ask("git commit"))
+        command = f'git -C "{tree.as_posix()}" commit'
+        self.assertIsNotNone(self.ask(command))
+        self.assertIsNone(self.ask(command))
+        self.assertIsNone(self.ask("git commit"))
+        self.assertIsNotNone(self.ask(f"git commit && {command}", session="s2"))
+        self.assertIsNone(self.ask(command, session="s2"))
+
+    def test_unresolved_folder_is_asked_once(self):
+        command = f'git -C "$UNKNOWN_{self.base.name}" commit'
+        for cwd in (self.root, self.base):
+            self.assertIsNotNone(self.ask(command, cwd=str(cwd)))
+            self.assertIsNone(self.ask(f"{command} -m 고친-메시지", cwd=str(cwd)))
+
+    def test_finishing_a_merge_is_not_asked(self):
+        self.git("checkout", "-q", "main")
+        self.git("commit", "-q", "--allow-empty", "-m", "m")
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, env=self.env, check=True, capture_output=True)
+        (self.root / ".git/MERGE_HEAD").write_bytes(head.stdout)
+        self.assertIsNone(self.ask("git commit --no-edit"))
+
+    def test_failure_lets_the_commit_through(self):
+        for data in (b"", b"{}", b"[]"):
+            out, _ = self.run_hook(data, ("commit",))
+            self.assertEqual(list(json.loads(out)), ["systemMessage"])
+
+    def test_shipped_settings(self):
+        """출고 설정의 PreToolUse 명령이 스크립트까지 닿고 0으로 끝난다."""
+        shutil.copytree(HOOK.parent, self.root / "AGENTS/epistemic-rules/tools",
+                        ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        bash = shutil.which("bash")
+        runs = []
+        claude = json.loads((HOOK.parents[3] / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
+        codex = json.loads((HOOK.parents[3] / ".codex/hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
+        self.assertEqual((claude["matcher"], codex["matcher"]), ("Bash|PowerShell", "Bash"))
+        if bash and not bash.lower().endswith("system32\\bash.exe"):
+            runs += [([bash, "-c"], claude["hooks"][0]["command"]), ([bash, "-c"], codex["hooks"][0]["command"])]
+        if os.name == "nt":
+            runs.append(([shutil.which("powershell"), "-NoProfile", "-Command"], codex["hooks"][0]["commandWindows"]))
+        for number, (shell, command) in enumerate(runs):
+            event = {"cwd": str(self.root), "session_id": str(number), "tool_input": {"command": "git commit"}}
+            proc = subprocess.run([*shell, command], input=json.dumps(event).encode(), cwd=self.root, capture_output=True,
+                                  env=dict(self.env, CLAUDE_PROJECT_DIR=str(self.root),
+                                           PATH=os.path.dirname(sys.executable) + os.pathsep + os.environ["PATH"]))
+            self.assertEqual((proc.returncode, proc.stderr), (0, b""), command)
+            self.assertEqual(json.loads(proc.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
 
 
 if __name__ == "__main__":

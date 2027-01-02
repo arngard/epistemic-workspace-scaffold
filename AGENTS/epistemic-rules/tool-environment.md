@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [agents, 도구, 환경, IDE, epistemic-rules]
 ---
 
@@ -47,3 +47,13 @@ AI 도구마다 다른 자동 참조, 스킬, 서브에이전트, 훅을 이 워
 - Codex에서는 루트 `.codex/hooks.json`의 `Stop` 훅이 `--continue`를 붙여 부른다 (ref: [Codex hooks](https://learn.chatgpt.com/docs/hooks), 조회 2026-12-23). 문맥에만 넣는 길이 없어 응답을 한 번 잇게 한다. 마지막 답만 받는 자동 실행(`codex exec`)에서는 이어진 짧은 답이 원래 답을 대신한다. 훅이 받는 폴더가 세션을 연 폴더로 고정되므로, 주 체크아웃에서 열고 옆 워크트리에서 작업하면 알리지 못한다. 그때는 모델이 스스로 커밋하고 푸시한다.
 - 다른 도구의 지원 여부는 확인하지 않았다. 훅이 없는 도구에서는 의미가 나뉘는 일이 끝날 때마다 모델이 스스로 커밋하고 푸시한다.
 - 훅은 사건을 표준 입력의 JSON으로 받는다. 명령에서 스크립트보다 먼저 도는 것(Python 버전 확인 등)에는 `</dev/null`을 붙여 입력을 먹지 않게 한다. 스크립트나 Python이 없으면 아무것도 내지 않고 0으로 끝낸다. 0이 아닌 코드 가운데 2는 응답을 막는 뜻이다. 없는 스크립트를 Python으로 부르면 2로 끝나고, Codex에서는 그때 응답이 끝없이 되풀이된다.
+
+## 커밋 전 확인 훅
+
+에이전트가 `git commit`을 실행하려 하면 [agent_hook.py](tools/agent_hook.py) `commit`이 명령을 한 번 멈추고, 알게 된 사실과 정한 것을 [ingest-workflow.md](ingest-workflow.md) "기록하는 때"에 따라 문서에 반영했는지 묻는다. 빠진 것이 있으면 반영해 그 커밋에 넣고, 없으면 같은 명령을 그대로 다시 실행하면 지나간다. 묻지 않고 지나가게 하려고 명령을 바꾸거나 훅을 끄지 않는다.
+
+- 같은 세션, 작업 트리, HEAD에는 한 번만 묻는다. 반영했는지는 훅이 판정하지 못하므로 답을 검사하지 않는다.
+- git 훅이 아니라 도구의 훅에 거는 것은 사람이 직접 하는 커밋을 멈추지 않고, 막는 이유를 모델에게 바로 주기 위해서다. `unit_task.py`가 안에서 하는 착수와 완료 표시의 커밋, 머지를 마무리하는 커밋은 묻지 않는다.
+- 훅이 실패하면 커밋을 막지 않고 화면에 실패를 알린다.
+- Claude Code에서는 루트 `.claude/settings.json`, Codex에서는 `.codex/hooks.json`의 `PreToolUse` 훅이 부른다 (ref: [Claude Code hooks](https://code.claude.com/docs/en/hooks), [Codex hooks](https://learn.chatgpt.com/docs/hooks)). Codex의 승인과 입력, 종료 코드는 위 응답 종료 훅과 같다.
+- 훅이 없는 도구에서는 커밋하기 전에 모델이 스스로 같은 확인을 한다.

@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-26
+date modified: 2027-01-02
 tags: [규칙, 도구, epistemic-rules]
 description: 상류 도구마다 언제 어떤 명령을 쓰는지의 목록과 형식 감사, 색인 생성, 시험의 운용 규칙
 ---
@@ -25,6 +25,7 @@ description: 상류 도구마다 언제 어떤 명령을 쓰는지의 목록과 
 | 클론의 환경을 점검하고 맞출 때 | [setup.py](tools/setup.py) `check .`, `plan .`, `apply . <id ...>` | [workspace-setup.md](workspace-setup.md) |
 | git 동작마다(훅이 돌린다) | [git_checks.py](tools/git_checks.py) | [git-hooks.md](git-hooks.md) |
 | 응답이 끝날 때(훅이 돌린다) | [agent_hook.py](tools/agent_hook.py) | [tool-environment.md](tool-environment.md) "응답 종료 훅" |
+| 에이전트가 커밋하려 할 때(훅이 돌린다) | [agent_hook.py](tools/agent_hook.py) | [tool-environment.md](tool-environment.md) "커밋 전 확인 훅" |
 
 자손은 상류 도구를 고치지 않고 확장 지점을 쓴다: [audit-extensions.md](audit-extensions.md)(감사), [session-brief-extensions.md](session-brief-extensions.md)(세션 시작 요약), [main-merge-checks.md](main-merge-checks.md)(main 머지), [git-hooks.md](git-hooks.md) "자손 설정"(git 훅).
 
