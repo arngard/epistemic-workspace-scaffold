@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [소개]
 description: 스캐폴드 소개의 영어판
 ---
@@ -25,7 +25,9 @@ For the rationale, see [AGENTS/epistemic-rules/why-epistemic-workspace.md](AGENT
 (workspace-root)
 ├── AGENTS               <- Agent operating norms (entry point: AGENTS.md)
 ├── worklog              <- Work status
-├── reference            <- Immutable raw materials dumped by the user
+├── evidence             <- Evidence that knowledge and decisions rest on
+│   ├── reference        <- Raw materials received from outside (immutable)
+│   └── experiments      <- Records of our own tests and observations
 ├── epistemic-structure  <- Knowledge not expressible in code
 │   ├── ontology         <- Concept definitions
 │   ├── knowledge        <- Verified facts

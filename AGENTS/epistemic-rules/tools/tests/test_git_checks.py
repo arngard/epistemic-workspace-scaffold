@@ -54,10 +54,10 @@ class ConfigTest(unittest.TestCase):
             "main_commit_exceptions": [], "public": False, "worktree_dir": None})
 
     def test_full(self):
-        item = {"author": "봇", "message": "자료: .+", "paths": ["reference/자료/"]}
+        item = {"author": "봇", "message": "자료: .+", "paths": ["evidence/reference/자료/"]}
         self.assertEqual(
             self.load({"main_commit_exceptions": [item], "public": True, "worktree_dir": "../w"}),
-            {"main_commit_exceptions": [dict(item, paths=["reference/자료"])], "public": True,
+            {"main_commit_exceptions": [dict(item, paths=["evidence/reference/자료"])], "public": True,
              "worktree_dir": "../w"})
 
     def test_bad_formats(self):
@@ -104,15 +104,17 @@ class RepoTest(unittest.TestCase):
         self.write("worklog/CLAUDE.md", "@AGENTS.md\n")
         self.write("worklog/TASK_TREE.md", TREE)
         self.write("worklog.md", FM)
-        self.write("reference/AGENTS.md", FM + "\n`reference/자료/AGENTS/`\n")
-        self.write("reference/CLAUDE.md", "@AGENTS.md\n")
+        self.write("evidence/reference/AGENTS.md", FM + "\n`evidence/reference/자료/AGENTS/`\n")
+        self.write("evidence/reference/CLAUDE.md", "@AGENTS.md\n")
         self.write("reference.md", FM)
-        self.write("reference/원본.txt", "원본\n")
-        self.write("reference/INDEX.yaml",
+        self.write("evidence/AGENTS.md", FM)
+        self.write("evidence/CLAUDE.md", "@AGENTS.md\n")
+        self.write("evidence/reference/원본.txt", "원본\n")
+        self.write("evidence/reference/INDEX.yaml",
                    '"원본.txt":\n  description: 원본\n  status: 처리됨\n'
                    '"자료/":\n  description: 자료\n  status: 처리됨\n')
-        self.write("reference/자료/본문.txt", "본문\n")
-        self.write("reference/자료/AGENTS/진척.md", FM)
+        self.write("evidence/reference/자료/본문.txt", "본문\n")
+        self.write("evidence/reference/자료/AGENTS/진척.md", FM)
         self.write("2026-01-01 사안.md", CLOSED)
         self.write(".claude/skills/s/SKILL.md", SKILL)
         self.write(".agents/skills/s/SKILL.md", SKILL)
@@ -286,15 +288,15 @@ class MainCommitTest(RepoTest):
         self.branch()
         self.start_node()
         self.config(main_commit_exceptions=[
-            {"author": "배포 봇", "message": r"자료: \d+건", "paths": ["reference/자동/"]}])
-        self.write("reference/자동/x.txt", "x\n")
+            {"author": "배포 봇", "message": r"자료: \d+건", "paths": ["evidence/reference/자동/"]}])
+        self.write("evidence/reference/자동/x.txt", "x\n")
         self.commit("예외 등록")
         self.git("switch", "-q", "main")
         self.git("merge", "-q", "--no-ff", "-m", "m", "work")
 
     def test_exception_commit_and_push(self):
         self.exception_repo()
-        self.write("reference/자동/새 자료.txt", "x\n")
+        self.write("evidence/reference/자동/새 자료.txt", "x\n")
         self.commit("자료: 3건", "--author=배포 봇 <b@example.com>")
         self.git("commit", "-q", "--amend", "--no-edit")
         self.git("push", "-q", "origin", "main")
@@ -303,7 +305,7 @@ class MainCommitTest(RepoTest):
     def test_exception_needs_all_three(self):
         self.exception_repo()
         bot = "--author=배포 봇 <b@example.com>"
-        self.write("reference/자동/y.txt", "x\n")
+        self.write("evidence/reference/자동/y.txt", "x\n")
         self.git("add", "-A")
         self.blocked("commit", "-m", "자료: 3건", text=MAIN_BLOCK)
         self.blocked("commit", "-m", "자료: 3건 외", bot, text=MAIN_BLOCK)
@@ -509,53 +511,53 @@ class DenylistTest(RepoTest):
 
 
 class ReferenceTest(RepoTest):
-    BLOCK = "reference/ 원본은"
+    BLOCK = "evidence/reference/ 원본은"
 
     def setUp(self):
         super().setUp()
         self.branch()
 
     def test_modify_delete_move_blocked(self):
-        for change in (lambda: self.write("reference/원본.txt", "고침\n"),
-                       lambda: (self.root / "reference/자료/본문.txt").unlink(),
-                       lambda: self.git("mv", "reference/원본.txt", "reference/자료/원본.txt")):
+        for change in (lambda: self.write("evidence/reference/원본.txt", "고침\n"),
+                       lambda: (self.root / "evidence/reference/자료/본문.txt").unlink(),
+                       lambda: self.git("mv", "evidence/reference/원본.txt", "evidence/reference/자료/원본.txt")):
             change()
             self.git("add", "-A")
             self.blocked("commit", "-m", "t", text=self.BLOCK)
             self.git("reset", "-q", "--hard")
 
     def test_trailer_passes(self):
-        self.write("reference/원본.txt", "고침\n")
+        self.write("evidence/reference/원본.txt", "고침\n")
         self.git("add", "-A")
         self.blocked("commit", "-m", "t\n\nReference-Change:", text=self.BLOCK)
         self.git("commit", "-q", "-m", "t\n\nReference-Change: 사용자가 정한 변경")
 
     def test_operating_files_and_new_material_pass(self):
-        self.write("reference/새 자료.txt", "x\n")
-        self.write("reference/자료/AGENTS.md", "들여온 사본\n")
-        self.write("reference/INDEX.yaml", self.read("reference/INDEX.yaml")
+        self.write("evidence/reference/새 자료.txt", "x\n")
+        self.write("evidence/reference/자료/AGENTS.md", "들여온 사본\n")
+        self.write("evidence/reference/INDEX.yaml", self.read("evidence/reference/INDEX.yaml")
                    + '"새 자료.txt":\n  description: 새 자료\n  status: 처리 대기\n')
-        self.write("reference/AGENTS.md", self.read("reference/AGENTS.md") + "더함\n")
-        self.write("reference/자료/AGENTS/진척.md", FM + "진척\n")
+        self.write("evidence/reference/AGENTS.md", self.read("evidence/reference/AGENTS.md") + "더함\n")
+        self.write("evidence/reference/자료/AGENTS/진척.md", FM + "진척\n")
         self.commit()
         self.quiet()
-        self.assertIn("새 자료.txt", self.show("reference/INDEX.md"))
+        self.assertIn("새 자료.txt", self.show("evidence/reference/INDEX.md"))
         # 들여온 자료 안의 AGENTS.md는 원본이다.
-        self.write("reference/자료/AGENTS.md", "고침\n")
+        self.write("evidence/reference/자료/AGENTS.md", "고침\n")
         self.git("add", "-A")
-        self.blocked("commit", "-m", "t", text="reference/자료/AGENTS.md")
+        self.blocked("commit", "-m", "t", text="evidence/reference/자료/AGENTS.md")
 
     def test_merge_checks_only_its_own_change(self):
-        self.write("reference/원본.txt", "고침\n")
+        self.write("evidence/reference/원본.txt", "고침\n")
         self.commit("t\n\nReference-Change: 정한 변경")
         self.git("switch", "-q", "-c", "other", "main")
         self.write("b.txt", "x\n")
         self.commit()
         self.git("merge", "-q", "--no-ff", "--no-verify", "--no-commit", "work")
-        self.write("reference/원본.txt", "머지에서 또 고침\n")
+        self.write("evidence/reference/원본.txt", "머지에서 또 고침\n")
         self.git("add", "-A")
         self.blocked("commit", "-m", "m", text=self.BLOCK)
-        self.write("reference/원본.txt", "고침\n")
+        self.write("evidence/reference/원본.txt", "고침\n")
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "m")
 
@@ -603,7 +605,7 @@ class FixTest(RepoTest):
             "a.md": FM.replace("[규칙]", "[규약, 규칙]"),
             "worklog.md": FM.replace("modified: 2026-01-01", "modified: 2026-01-05"),
             "2026-01-01 사안.md": CLOSED + "링크\n",
-            "reference/AGENTS.md": self.read("reference/AGENTS.md") + "더함\n",
+            "evidence/reference/AGENTS.md": self.read("evidence/reference/AGENTS.md") + "더함\n",
             rule: FM,
         }
         for rel, text in same.items():
@@ -665,9 +667,9 @@ class FixTest(RepoTest):
 
     def test_blocked_commit_can_be_repeated(self):
         self.write("a.md", FM + "더함\n")
-        self.write("reference/원본.txt", "고침\n")
-        self.blocked("commit", "-am", "t", text="reference/ 원본은")
-        self.git("checkout", "-q", "--", "reference")
+        self.write("evidence/reference/원본.txt", "고침\n")
+        self.blocked("commit", "-am", "t", text="evidence/reference/ 원본은")
+        self.git("checkout", "-q", "--", "evidence/reference")
         self.git("commit", "-q", "-am", "t")
         self.assertIn(self.today(), self.show("a.md"))
         self.clean()

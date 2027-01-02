@@ -16,7 +16,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-REFERENCE_DIR = "reference"
+# 증거 폴더와 그 아래 외부 증거(자료 폴더), 내부 증거 (ref: evidence/AGENTS/epistemic-rules.md).
+EVIDENCE_DIR = "evidence"
+REFERENCE_DIR = "evidence/reference"
+EXPERIMENTS_DIR = "evidence/experiments"
 IMPLEMENTATION_DIR = "implementation"
 WORKLOG_DIR = "worklog"
 # 도구 전용 파일은 front matter 면제 (ref: writing-style.md "도구 전용 설정 파일 예외"). SKILL.md는 자체 규격(name, description).
@@ -48,10 +51,10 @@ INDEX_YAML_NAME = "INDEX.yaml"
 INDEX_PAGE_RE = re.compile(r"^INDEX(?:[2-9]|[1-9]\d+)?\.md$")
 
 
-# 자료 폴더 안의 진척 기록 폴더 등재. reference/AGENTS.md에 인라인 코드로 적은
-# reference/<자료 폴더>/AGENTS/ 경로(끝 슬래시 포함)가 등재다 (ref:
-# reference/AGENTS/epistemic-rules/reference-folder.md "처리 여부 식별").
-PROGRESS_SPAN_RE = re.compile(r"`(reference/(?:[^`/\s]+/)+AGENTS/)`")
+# 자료 폴더 안의 진척 기록 폴더 등재. evidence/reference/AGENTS.md에 인라인 코드로 적은
+# evidence/reference/<자료 폴더>/AGENTS/ 경로(끝 슬래시 포함)가 등재다 (ref:
+# evidence/reference/AGENTS/epistemic-rules/reference-folder.md "처리 여부 식별").
+PROGRESS_SPAN_RE = re.compile(r"`(evidence/reference/(?:[^`/\s]+/)+AGENTS/)`")
 
 
 def is_index_file(name: str) -> bool:
@@ -81,7 +84,7 @@ SKELETON_DIRS = {
     "epistemic-structure/ontology", "epistemic-structure/knowledge",
     "epistemic-structure/direction", "epistemic-structure/strategy",
     "epistemic-structure/specification",
-    WORKLOG_DIR, REFERENCE_DIR, IMPLEMENTATION_DIR,
+    WORKLOG_DIR, EVIDENCE_DIR, REFERENCE_DIR, EXPERIMENTS_DIR, IMPLEMENTATION_DIR,
 } | {f"{ONTOLOGY_DIR}/{c}" for c in ONTOLOGY_SECTIONS}
 
 # --- 임계값 ---
@@ -399,11 +402,11 @@ def is_excluded(root: Path, path: Path, skip_dot: bool = True) -> bool:
 
 
 def registered_progress_dirs(root: Path) -> "tuple[str, ...]":
-    """reference/AGENTS.md가 등재한 진척 기록 폴더(루트 상대 POSIX, 끝 /, NFC).
+    """evidence/reference/AGENTS.md가 등재한 진척 기록 폴더(루트 상대 POSIX, 끝 /, NFC).
 
     front matter, 코드 펜스, HTML 주석 밖의 인라인 코드 가운데 경로 전체가
-    reference/<자료 폴더>/AGENTS/ 꼴인 것을 모은다. 자료 폴더 경로의 성분에
-    AGENTS가 있으면(규범 폴더 reference/AGENTS/ 아래) 등재가 아니다.
+    evidence/reference/<자료 폴더>/AGENTS/ 꼴인 것을 모은다. 자료 폴더 경로의 성분에
+    AGENTS가 있으면(규범 폴더 evidence/reference/AGENTS/ 아래) 등재가 아니다.
     정렬하고 중복을 뺀다. 디스크립터가 없으면 빈 튜플이다.
     """
     path = root / REFERENCE_DIR / DESCRIPTOR_NAME
@@ -414,7 +417,7 @@ def registered_progress_dirs(root: Path) -> "tuple[str, ...]":
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
     found = set()
     for span in PROGRESS_SPAN_RE.findall(nfc(text)):
-        middle = span.split("/")[1:-2]
+        middle = span.split("/")[2:-2]
         if NORMS_DIR_NAME in middle:
             continue
         found.add(span)
@@ -459,15 +462,15 @@ def walk_paths(root: Path, skip_dot: bool = True) -> "list[Path]":
 def iter_md_files(root: Path):
     """규약 검사 대상 .md 순회.
 
-    reference/ 내부는 immutable raw 자료라 규약 검사 대상이 아니다
-    (디스크립터 AGENTS.md 자체와 규범 폴더 reference/AGENTS/만 예외).
+    evidence/reference/ 내부는 immutable raw 자료라 규약 검사 대상이 아니다
+    (디스크립터 AGENTS.md 자체와 규범 폴더 evidence/reference/AGENTS/만 예외).
     implementation/ 하위 프로젝트 내부(소스 트리)도 대상이 아니다 -
     소스 폴더 구조는 코드 생태계 관례가 지배한다 (ref: folder-structure.md
     "폴더 구조와 디스크립터" implementation 예외). 직할 AGENTS.md와
     그 하위 문서 폴더 AGENTS/만 검사한다.
-    reference/와 implementation/ 직속의 생성 색인 쪽 파일(INDEX.md, INDEX2.md
+    evidence/reference/와 implementation/ 직속의 생성 색인 쪽 파일(INDEX.md, INDEX2.md
     ...)은 감사 대상이다. 그 하위 폴더의 색인 쪽 파일은 대상이 아니다.
-    reference/AGENTS.md가 등재한 진척 기록 폴더(registered_progress_dirs) 안의
+    evidence/reference/AGENTS.md가 등재한 진척 기록 폴더(registered_progress_dirs) 안의
     문서는 자료가 아니라 운영 파일이라 감사 대상이다.
     순회와 제외는 walk_paths가 담당한다. 이름이 .md로 끝나는(대소문자 구분)
     일반 파일만 낸다.
@@ -477,32 +480,30 @@ def iter_md_files(root: Path):
         if not (path.name.endswith(".md") and path.is_file()):
             continue
         parts = path.relative_to(root).parts
-        if (
-            len(parts) == 2 and parts[0] in (REFERENCE_DIR, IMPLEMENTATION_DIR)
-            and INDEX_PAGE_RE.match(parts[1])
-        ):
-            yield path
+        operation = "/".join(parts[:-1]) in (REFERENCE_DIR, IMPLEMENTATION_DIR) and (
+            parts[-1] == DESCRIPTOR_NAME or INDEX_PAGE_RE.match(parts[-1]))
+        if (in_material_content(root, path) and not operation
+                and not in_progress_dir("/".join(parts), progress)):
             continue
-        descriptor = (
-            (parts[0] == REFERENCE_DIR and parts[1:] == (DESCRIPTOR_NAME,))
-            or (parts[0] == IMPLEMENTATION_DIR and parts[1:] == (DESCRIPTOR_NAME,))
-        )
-        if in_material_content(root, path) and not descriptor:
-            if not (parts[0] == REFERENCE_DIR
-                    and in_progress_dir("/".join(parts), progress)):
-                continue
         yield path
 
 
-def in_reference_material(root: Path, path: Path) -> bool:
-    """path가 reference/<자료 폴더>와 그 아래(규범 폴더 reference/AGENTS/ 밖)인지 판정한다.
+def reference_rest(rel: str) -> "tuple[str, ...] | None":
+    """루트 상대 POSIX 경로에서 자료 폴더(REFERENCE_DIR) 아래의 성분. 자료 폴더 자신이면 (), 밖이면 None."""
+    head = tuple(REFERENCE_DIR.split("/"))
+    parts = tuple(rel.split("/"))
+    return parts[len(head):] if parts[:len(head)] == head else None
 
-    들여온 원본 자료의 구조라 규약 검사 대상이 아니다. reference/ 자신은
+
+def in_reference_material(root: Path, path: Path) -> bool:
+    """path가 evidence/reference/<자료 폴더>와 그 아래(규범 폴더 evidence/reference/AGENTS/ 밖)인지 판정한다.
+
+    들여온 원본 자료의 구조라 규약 검사 대상이 아니다. evidence/reference/ 자신은
     거짓이고, 그 직속 파일(디스크립터와 색인 쪽 포함)은 참이다. 그런 예외는
     호출부가 정한다.
     """
-    parts = path.relative_to(root).parts
-    return len(parts) >= 2 and parts[0] == REFERENCE_DIR and parts[1] != NORMS_DIR_NAME
+    rest = reference_rest(path.relative_to(root).as_posix())
+    return bool(rest) and rest[0] != NORMS_DIR_NAME
 
 
 def in_implementation_project(root: Path, path: Path) -> bool:

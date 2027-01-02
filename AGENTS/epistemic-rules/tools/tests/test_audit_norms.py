@@ -96,9 +96,9 @@ class NormsDirTest(unittest.TestCase):
         self.assertEqual(check_name_collision(self.root), [])
 
     def test_reference_norms_audited(self):
-        self.write("reference/AGENTS.md", FM)
-        self.write("reference/AGENTS/epistemic-rules.md", "본문만\n")
-        self.assertIn("reference/AGENTS/epistemic-rules.md", [f.path for f in check_front_matter(self.root)])
+        self.write("evidence/reference/AGENTS.md", FM)
+        self.write("evidence/reference/AGENTS/epistemic-rules.md", "본문만\n")
+        self.assertIn("evidence/reference/AGENTS/epistemic-rules.md", [f.path for f in check_front_matter(self.root)])
 
     def test_status_two_columns_clean(self):
         self.write("worklog/STATUS.md", FM + "\n| 이름 | 마지막 수행 |\n|---|---|\n| 링크 점검 | 1990-01-01 00:00:00 |\n")

@@ -44,8 +44,8 @@ class IndexAuditTest(unittest.TestCase):
         self.write("LICENSE", "x\n")
         self.write(".hidden", "x\n")
         self.write("INDEX.yaml", '"LICENSE":\n  description: 사용 허가\n')
-        self.write("reference/AGENTS.md", FM)
-        self.write("reference/r.pdf", "x\n")
+        self.write("evidence/reference/AGENTS.md", FM)
+        self.write("evidence/reference/r.pdf", "x\n")
         build(self.root)
 
     def write(self, name, text):
@@ -62,7 +62,7 @@ class IndexAuditTest(unittest.TestCase):
 
     def sources(self):
         return [f for f in check_index_sources(self.root)
-                if f.path != "reference/r.pdf"]
+                if f.path != "evidence/reference/r.pdf"]
 
     # --- 항목 11: 색인 정합 ---
 
@@ -132,9 +132,9 @@ class IndexAuditTest(unittest.TestCase):
 
     def test_reference_norms_generated_page_message(self):
         from _index_core import INDEX_HEADER
-        self.write("reference/AGENTS/INDEX.md", INDEX_HEADER + "\nx\n")
+        self.write("evidence/reference/AGENTS/INDEX.md", INDEX_HEADER + "\nx\n")
         found = [f for f in check_index_files(self.root)
-                 if f.path == "reference/AGENTS/INDEX.md"]
+                 if f.path == "evidence/reference/AGENTS/INDEX.md"]
         self.assertEqual(len(found), 1)
         self.assertIn("색인을 두지 않는 폴더", found[0].message)
 
@@ -145,23 +145,23 @@ class IndexAuditTest(unittest.TestCase):
         self.assertIn("색인을 두지 않는 폴더", found[0].message)
 
     def test_reference_index_skips_ref_marker(self):
-        self.write("reference/INDEX.yaml",
+        self.write("evidence/reference/INDEX.yaml",
                    '"r.pdf":\n  description: 보고서 ([요약](../s/x.md))\n'
                    "  status: 처리됨\n")
         build(self.root)
-        self.assertIn("([요약](", (self.root / "reference/INDEX.md").read_text(
+        self.assertIn("([요약](", (self.root / "evidence/reference/INDEX.md").read_text(
             encoding="utf-8"))
         self.assertEqual(
             [f for f in check_reference_markers(self.root)
-             if f.path.startswith("reference/INDEX")], [])
+             if f.path.startswith("evidence/reference/INDEX")], [])
 
     def test_reference_index_audited(self):
         paths = [p.relative_to(self.root).as_posix()
                  for p in iter_md_files(self.root)]
-        self.assertIn("reference/INDEX.md", paths)
+        self.assertIn("evidence/reference/INDEX.md", paths)
 
     def test_status_vocab(self):
-        self.write("reference/INDEX.yaml",
+        self.write("evidence/reference/INDEX.yaml",
                    '"r.pdf":\n  status: 끝\n')
         self.assertEqual(self.sev(check_index_sources), [WARNING])
 
@@ -198,22 +198,22 @@ class IndexAuditTest(unittest.TestCase):
                       self.found(check_index_files))
 
     def test_reference_subfolder_not_index_folder(self):
-        self.write("reference/raw/AGENTS.md", FM)
-        self.write("reference/raw/INDEX.md", "x\n")
-        self.write("reference/raw/INDEX.yaml", "bad\n")
+        self.write("evidence/reference/raw/AGENTS.md", FM)
+        self.write("evidence/reference/raw/INDEX.md", "x\n")
+        self.write("evidence/reference/raw/INDEX.yaml", "bad\n")
         paths = [f.path for f in check_index_files(self.root)]
-        self.assertFalse([p for p in paths if p.startswith("reference/raw")])
+        self.assertFalse([p for p in paths if p.startswith("evidence/reference/raw")])
 
     def test_reference_norms_dir_index_violation(self):
-        self.write("reference/AGENTS/epistemic-rules.md", FM)
-        self.write("reference/AGENTS/INDEX.md", "x\n")
-        self.assertIn((VIOLATION, "reference/AGENTS/INDEX.md"),
+        self.write("evidence/reference/AGENTS/epistemic-rules.md", FM)
+        self.write("evidence/reference/AGENTS/INDEX.md", "x\n")
+        self.assertIn((VIOLATION, "evidence/reference/AGENTS/INDEX.md"),
                       self.found(check_index_files))
 
     def test_reference_raw_norms_dir_ignored(self):
-        self.write("reference/raw/AGENTS/INDEX.md", "x\n")
+        self.write("evidence/reference/raw/AGENTS/INDEX.md", "x\n")
         paths = [f.path for f in check_index_files(self.root)]
-        self.assertFalse([p for p in paths if p.startswith("reference/raw")])
+        self.assertFalse([p for p in paths if p.startswith("evidence/reference/raw")])
 
     def test_missing_warning_names_tool(self):
         (self.root / "s/INDEX.md").unlink()
@@ -249,15 +249,15 @@ class IndexAuditTest(unittest.TestCase):
 
     def test_unregistered_reference_warns(self):
         self.assertEqual(self.found(check_index_sources),
-                         [(WARNING, "reference/r.pdf")])
+                         [(WARNING, "evidence/reference/r.pdf")])
 
     def test_registered_reference_clean(self):
-        self.write("reference/INDEX.yaml",
+        self.write("evidence/reference/INDEX.yaml",
                    '"r.pdf":\n  description: 자료\n  status: 처리됨\n')
         self.assertEqual(check_index_sources(self.root), [])
 
     def test_status_missing(self):
-        self.write("reference/INDEX.yaml",
+        self.write("evidence/reference/INDEX.yaml",
                    '"r.pdf":\n  description: 자료\n')
         self.assertEqual(self.sev(check_index_sources), [WARNING])
 
@@ -281,7 +281,7 @@ class IndexAuditTest(unittest.TestCase):
         self.assertEqual(len(self.sources()), 1)
 
     def test_folder_entry_without_pair_clean(self):
-        self.write("INDEX.yaml", '"reference/":\n  description: a\n')
+        self.write("INDEX.yaml", '"evidence/":\n  description: a\n')
         self.assertEqual(self.sources(), [])
 
     def test_unknown_key(self):
@@ -405,12 +405,12 @@ class ChangedBehaviorTest(unittest.TestCase):
         self.write("implementation/AGENTS.md", FM_FULL)
         self.write("implementation/INDEX.md", "x\n")
         self.write("implementation/app/INDEX.md", "x\n")
-        self.write("reference/raw/INDEX.md", "x\n")
+        self.write("evidence/reference/raw/INDEX.md", "x\n")
         paths = [p.relative_to(self.root).as_posix()
                  for p in iter_md_files(self.root)]
         self.assertIn("implementation/INDEX.md", paths)
         self.assertNotIn("implementation/app/INDEX.md", paths)
-        self.assertNotIn("reference/raw/INDEX.md", paths)
+        self.assertNotIn("evidence/reference/raw/INDEX.md", paths)
 
 
 if __name__ == "__main__":

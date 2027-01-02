@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [agents, 워크스페이스, epistemic-rules]
 description: 워크스페이스의 고정 골격과 콘텐츠의 구분, 하위 문서 폴더 규칙, 최상위 폴더 구조, 문서와 코드가 나눠 맡는 명세
 ---
@@ -11,8 +11,8 @@ description: 워크스페이스의 고정 골격과 콘텐츠의 구분, 하위 
 
 ## 네이밍 규칙: 워크스페이스 scaffolding과 콘텐츠
 
-- 워크스페이스 scaffolding(골격): 워크스페이스를 처음 세팅할 때 만들어지는 고정 골격으로, 정보가 어디에 놓이는지를 정한다. 프로젝트 수명 동안 추가되거나 사라지지 않는다. 루트에는 골격만 두고, `epistemic-structure/` 안에는 다섯 범주만 두며, `ontology/` 안에는 네 구성 요소 폴더(`entity/`, `relation/`, `abstract/`, `function/`)를 둔다.
-- 콘텐츠: 작업하면서 생기고 변하는 실제 산출물이다. 범주 폴더와 `implementation/`, `reference/` 안에서 시작하므로 골격과 같은 층에 섞이지 않는다.
+- 워크스페이스 scaffolding(골격): 워크스페이스를 처음 세팅할 때 만들어지는 고정 골격으로, 정보가 어디에 놓이는지를 정한다. 프로젝트 수명 동안 추가되거나 사라지지 않는다. 루트에는 골격만 두고, `evidence/` 안에는 `reference/`와 `experiments/`만, `epistemic-structure/` 안에는 다섯 범주만 두며, `ontology/` 안에는 네 구성 요소 폴더(`entity/`, `relation/`, `abstract/`, `function/`)를 둔다.
+- 콘텐츠: 작업하면서 생기고 변하는 실제 산출물이다. 범주 폴더와 `implementation/`, `evidence/reference/`, `evidence/experiments/` 안에서 시작하므로 골격과 같은 층에 섞이지 않는다.
 
 콘텐츠와 같은 층에 놓이는 운영 파일(`AGENTS.md`, `CLAUDE.md`, `AGENTS/`, `INDEX*.md`, `INDEX.yaml`)은 대문자 이름으로 구분된다.
 
@@ -33,8 +33,12 @@ description: 워크스페이스의 고정 골격과 콘텐츠의 구분, 하위 
 ├── AGENTS/                             <- 규범 폴더(상류 묶음 `epistemic-rules`)
 ├── worklog.md                          <- 부모 문서: X.md는 같은 이름 폴더 X/를 소개한다 (이하 같음)
 ├── worklog/                            <- 작업 상태, 작업 트리
-├── reference.md
-├── reference/                          <- 사용자가 넣은 원자료를 고치지 않고 보관하는 영역
+├── evidence.md
+├── evidence/                           <- 지식과 결정이 기대는 증거
+│   ├── reference.md
+│   ├── reference/                      <- 밖에서 받은 원자료를 고치지 않고 보관하는 영역
+│   ├── experiments.md
+│   └── experiments/                    <- 우리가 직접 시험, 관찰한 결과의 기록
 ├── epistemic-structure.md
 ├── epistemic-structure/                <- 코드로 표현할 수 없는 지식
 │   ├── ontology.md

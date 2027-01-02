@@ -154,21 +154,22 @@ class CandidatesTest(unittest.TestCase):
     def test_document_with_source_is_not_candidate(self):
         for name, body in {
                 "절": "## 출처, 참고\n\n- 사람의 발언\n",
-                "참조 줄": "- ref: [원문](../../reference/자료/원문.md)\n",
+                "참조 줄": "- ref: [원문](../../evidence/reference/자료/원문.md)\n",
                 "글로 적은 참조": "값은 3이다 (ref: 제조사 문의 답변 2026-01-01).\n",
                 "인라인 링크": "값은 [공식 문서](https://example.com)에 있다.\n",
                 "문장": "수치의 출처는 제조사 설명서다.\n",
                 "굵은 문장": "**출처**: 제조사 설명서\n",
                 "굵은 표 머리": "| 값 | **출처** |\n|---|---|\n| 3 | 제조사 설명서 |\n",
                 "표": "| 값 | 출처 |\n|---|---|\n| 3 | 제조사 설명서 |\n",
-                "see 뒤의 링크": "(see: [옆](표.md))를 [원문](../../reference/자료/원문.md)에서 읽었다.\n"}.items():
+                "실험 기록의 자료 링크": "[원문](../reference/자료/원문.md)에서 읽었다.\n",
+                "see 뒤의 링크": "(see: [옆](표.md))를 [원문](../../evidence/reference/자료/원문.md)에서 읽었다.\n"}.items():
             self.write(f"{ES}knowledge/{name}.md", HEAD + body)
         self.commit()
         self.assertEqual(self.found("출처 표기가"), [])
 
     def test_document_without_source_is_candidate(self):
         bodies = [
-            "- see: [옆](a.md), [자료](../../reference/자료/원문.md)", "- ref: [개념](../ontology/entity/개념.md)",
+            "- see: [옆](a.md), [자료](../../evidence/reference/자료/원문.md)", "- ref: [개념](../ontology/entity/개념.md)",
             "`https://example.com`을 부른다.", "## 출처 없음", "# 데이터 출처 관리 기능",
             '값은 3이다 (ref: "측정" 절).', "값은 3이다 (ref: 이 문서의 측정 절).", "값은 3이다 (ref: 아래).",
             "값은 3이다 (ref: 위 측정값).", "- ref: 측정 섹션.", '- ref: `a.md` "절"', "- ref: `a.md`, `b.md`",
@@ -196,16 +197,16 @@ class CandidatesTest(unittest.TestCase):
             "가 나/2026-01-01 관찰.md", "묶음/다 라/둘.md", "마.md", "마/하나.md")))
 
     def test_scope_after_clean_commit(self):
-        self.write("reference/자료/원본.txt", "가\n")
-        self.write("reference/자료/그대로.txt", "가\n")
+        self.write("evidence/reference/자료/원본.txt", "가\n")
+        self.write("evidence/reference/자료/그대로.txt", "가\n")
         self.write(ES + "strategy/2026-01-01 끝남.md", CLOSED + "가\n")
         self.write(ES + "strategy/2026-01-01 열림.md", HEAD + "가\n")
         others = [ES + "strategy/" + name for name in ("2026-01-01 묶음/하위.md", "2026-01-01 묶음/AGENTS.md", "현재.md")]
         for rel in others:
             self.write(rel, CLOSED + "가\n")
         self.commit("감사\n\nSemantic-Audit: clean")
-        self.write("reference/자료/원본.txt", "나\n")
-        self.write("reference/INDEX.yaml", "x\n")
+        self.write("evidence/reference/자료/원본.txt", "나\n")
+        self.write("evidence/reference/INDEX.yaml", "x\n")
         self.write(ES + "strategy/2026-01-01 끝남.md", CLOSED + "나\n")
         self.write(ES + "strategy/2026-01-01 열림.md", HEAD + "나\n")
         for rel in others:
@@ -213,7 +214,7 @@ class CandidatesTest(unittest.TestCase):
         self.write("AGENTS/norm.md", "# 규범\n")
         self.write("implementation/app/README.md", "# 앱\n")
         self.commit()
-        self.assertEqual(self.found("reference 원본"), ["reference/자료/원본.txt"])
+        self.assertEqual(self.found("reference 원본"), ["evidence/reference/자료/원본.txt"])
         self.assertEqual(self.found("동결 문서의"), [ES + "strategy/2026-01-01 끝남.md", others[0]])
         self.assertEqual(self.found("범위에서 바뀐 문서"),
                          [ES + "strategy/2026-01-01 끝남.md", others[0], ES + "strategy/2026-01-01 열림.md", others[2]])
@@ -244,20 +245,20 @@ class CandidatesTest(unittest.TestCase):
 
     def test_norms_inside_materials_and_projects_are_out_of_scope(self):
         self.commit("감사\n\nSemantic-Audit: clean")
-        for rel in ("reference/자료/AGENTS/a.md", "reference/자료/AGENTS.md", "implementation/app/AGENTS.md",
-                    "reference/AGENTS.md"):
+        for rel in ("evidence/reference/자료/AGENTS/a.md", "evidence/reference/자료/AGENTS.md", "implementation/app/AGENTS.md",
+                    "evidence/reference/AGENTS.md"):
             self.write(rel, "# 규범\n")
         self.commit()
-        self.assertEqual(self.found("범위에서 바뀐 규범"), ["reference/AGENTS.md"])
+        self.assertEqual(self.found("범위에서 바뀐 규범"), ["evidence/reference/AGENTS.md"])
 
     def test_audited_branch_tip_is_base_of_clean_merge(self):
-        self.write("reference/자료/원본.txt", "가\n")
+        self.write("evidence/reference/자료/원본.txt", "가\n")
         self.commit()
         self.git("checkout", "-q", "-b", "audit")
         self.git("checkout", "-q", "-b", "other", "main")
         self.write(ES + "strategy/other.md", HEAD + "미결이다.\n")
         self.write("AGENTS/other.md", "# 규범\n")
-        self.write("reference/자료/원본.txt", "나\n")
+        self.write("evidence/reference/자료/원본.txt", "나\n")
         self.commit()
         self.git("checkout", "-q", "main")
         self.git("merge", "-q", "--no-ff", "-m", "Merge other", "other")
@@ -269,7 +270,7 @@ class CandidatesTest(unittest.TestCase):
         self.assert_lines("미결이라는", ES + "strategy/other.md:6")
         self.assertEqual(self.found("범위에서 바뀐 문서"), [ES + "strategy/other.md"])
         self.assertEqual(self.found("범위에서 바뀐 규범"), ["AGENTS/other.md"])
-        self.assertEqual(self.found("reference 원본"), ["reference/자료/원본.txt"])
+        self.assertEqual(self.found("reference 원본"), ["evidence/reference/자료/원본.txt"])
         self.assertIn("Merge other", " ".join(self.found("머지 목록")))
 
     def test_untracked_document_in_scope(self):

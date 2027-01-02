@@ -290,7 +290,7 @@ class DocumentsTest(TagTreeCase):
         self.write("s/CLAUDE.md", "[skip]")
         self.write("s/INDEX.md", "[skip]")
         self.write("s/INDEX2.md", "[skip]")
-        self.write("reference/r.md", "[skip]")
+        self.write("evidence/reference/r.md", "[skip]")
         self.write_raw("s/none.md", "본문\n")
         self.write_raw("s/notags.md", "---\ndescription: d\n---\n")
         got = scan_tags(self.root)[0]

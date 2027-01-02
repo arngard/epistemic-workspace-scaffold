@@ -23,7 +23,7 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
      (순차 분류로 선언된 폴더의 하위 제외, 그 하위에 남은 AGENTS.md와
       CLAUDE.md는 경고)
   8. 폴더 직속 md 파일 수 임계 초과 - 경고 (분화 권고)
-     (reference/ 하위는 제외 - 원본을 재편하지 않으므로 실행 불가능한 권고다.
+     (evidence/reference/ 하위는 제외 - 원본을 재편하지 않으므로 실행 불가능한 권고다.
       순차 분류 하위 제외. 색인 파일은 세지 않음. INDEX.yaml의 "." 항목에
       flat 사유를 선언한 폴더는 제외)
   9. 문서 간 상대 마크다운 링크 정합 (대소문자, 유니코드 정규화 포함)
@@ -33,13 +33,13 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
      INDEX.md 누락은 경고, 낡은 내용과 남는 쪽과 색인을 두지 않는 폴더의 색인
      파일과 INDEX.yaml 형식 오류는 위반
      (생성기와 같은 _index_core.render_all 결과와 비교. 줄바꿈은 LF로 맞춘다.
-      reference/ 하위 폴더와 중첩 레포 안은 보지 않음)
+      evidence/reference/ 하위 폴더와 중첩 레포 안은 보지 않음)
  12. TASK_TREE.md 완료 노드의 브랜치 속성 잔존 - 경고
  13. STATUS.md 레지스트리 표 스키마, 시각 형식 - 경고
  14. front matter tags의 형식과 표기 - 경고
      (읽을 수 없는 형식, 공백 든 태그와 숫자만의 태그, NFKC와 대소문자, 공백,
       하이픈, 밑줄만 다른 표기 묶음. 뜻이 같은 다른 낱말은 감사자 몫)
- 15. 실체 0건 폴더 (디스크립터 외 항목 없음, 골격 폴더 제외. reference/<자료 폴더>는
+ 15. 실체 0건 폴더 (디스크립터 외 항목 없음, 골격 폴더 제외. evidence/reference/<자료 폴더>는
      그 폴더 자신과 아래를 모두 제외. implementation/<하위 프로젝트> 내부는
      디스크립터 검사 대상이 아니라 보지 않음) - 경고
      (`CLAUDE.md`와 규범 폴더, 색인 파일은 실체로 세지 않음)
@@ -71,7 +71,7 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
       플레이스홀더를 실제 내용으로 채우고 description을 갱신하지 않은 경우,
       또는 본문에서 마커만 지운 경우. 어느 쪽이 낡았는지는 사람/LLM 판단)
  22. 날짜 프리픽스 뒤를 하이픈으로 이은 문서, 폴더 - 경고
-     (규약은 띄어쓰기. 루트 reference/ 하위 제외. 하이픈 구분자도 프리픽스로는 인정)
+     (규약은 띄어쓰기. 루트 evidence/reference/ 하위 제외. 하이픈 구분자도 프리픽스로는 인정)
  23. 링크 대상에 공백이 든 로컬 파일, 폴더 링크 - 위반
      (공백은 %20으로 쓴다. 대상이 확장자나 / 로 끝나는 것만 본다. 링크 제목
       문법과 외부 URL은 제외)
@@ -86,7 +86,7 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
      (ref: AGENTS/epistemic-rules/writing-style/reference-markers.md)
  25. AGENTS.md가 있는 폴더(규범 폴더 제외)의 CLAUDE.md 포인터 - 경고
      (CLAUDE.md가 없거나 내용이 `@AGENTS.md`가 아님. 순차 분류 하위 제외.
-      reference/<자료 폴더>는 그 폴더 자신과 아래를 모두 제외.
+      evidence/reference/<자료 폴더>는 그 폴더 자신과 아래를 모두 제외.
       implementation/<하위 프로젝트> 내부는 디스크립터 검사 대상이 아니라 보지 않음)
  26. `@` 가져오기 줄(줄 전체가 @경로)의 대상 부재와 대소문자 불일치 - 위반,
      유니코드 정규화 불일치 - 경고
@@ -95,9 +95,9 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
  27. 규범 폴더(`AGENTS/`와 그 아래) 안의 AGENTS.md, CLAUDE.md - 위반
  28. 색인 설명 원본 - 경고
      (md 문서 description의 형식 오류와 길이 초과, INDEX.yaml 항목의 대상 부재,
-      reference/ 밖에서 md 문서를 가리키는 항목, 동명 문서가 있는 폴더 항목,
-      알 수 없는 키, 설명 길이 초과, reference/ 항목의 status 누락이나 어휘 밖
-      값, reference/ 밖 항목의 쓰이지 않는 status 키, reference/ 직속의 미등록
+      evidence/reference/ 밖에서 md 문서를 가리키는 항목, 동명 문서가 있는 폴더 항목,
+      알 수 없는 키, 설명 길이 초과, evidence/reference/ 항목의 status 누락이나 어휘 밖
+      값, evidence/reference/ 밖 항목의 쓰이지 않는 status 키, evidence/reference/ 직속의 미등록
       항목, 순차 분류로 선언된 폴더 INDEX.yaml의 "." 밖 항목, 설명의 비ASCII
       문장 부호)
  29. 상류 묶음 md의 출처 태그 epistemic-rules 누락은 위반, 묶음 밖 md의 그
@@ -142,10 +142,10 @@ epistemic-auditor의 형식 점검 항목을 결정론적으로 검사한다.
       문서를 권하지 않음). 디스크립터, CLAUDE.md, 색인, 규범 폴더 제외.
       ref: epistemic-structure/ontology/AGENTS/epistemic-rules.md)
 
-등재한 진척 기록 폴더: reference/AGENTS.md에 인라인 코드로 적은
-reference/<자료 폴더>/AGENTS/ 안의 md는 자료가 아니라 운영 파일이라 위 항목의
-문서 검사를 받는다 (ref: reference/AGENTS/epistemic-rules/reference-folder.md
-"처리 여부 식별"). 항목 22는 루트 reference/ 전체를 보지 않는다.
+등재한 진척 기록 폴더: evidence/reference/AGENTS.md에 인라인 코드로 적은
+evidence/reference/<자료 폴더>/AGENTS/ 안의 md는 자료가 아니라 운영 파일이라 위 항목의
+문서 검사를 받는다 (ref: evidence/reference/AGENTS/epistemic-rules/reference-folder.md
+"처리 여부 식별"). 항목 22는 루트 evidence/reference/ 전체를 보지 않는다.
 
 확장 검사: 루트 AGENTS/audit-checks/ 바로 아래의 *.py(_와 .으로 시작하는
 이름과 부산물 제외)를 별도 프로세스로 실행해 표준 출력의 JSON 줄을 발견으로

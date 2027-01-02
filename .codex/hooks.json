@@ -37,6 +37,19 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "i=\"$(cat)\"; case \"$i\" in *commit*) ;; *) exit 0 ;; esac; d=\"$PWD/$(git rev-parse --show-cdup 2>/dev/null)\"; s=\"${d}AGENTS/epistemic-rules/tools/agent_hook.py\"; [ -f \"$s\" ] || { exit 0; }; for c in python3 python; do if $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then printf '%s' \"$i\" | $c -B \"$s\" commit; exit 0; fi; done; exit 0",
+            "commandWindows": "Set-Location -LiteralPath ([Environment]::CurrentDirectory); $d = \"$PWD/$(git rev-parse --show-cdup 2>$null)\"; $s = \"${d}AGENTS/epistemic-rules/tools/agent_hook.py\"; if (-not (Test-Path -LiteralPath $s)) { exit 0 }; foreach ($c in 'python3', 'python', 'py') { if (Get-Command $c -ErrorAction SilentlyContinue) { $LASTEXITCODE = 1; & $c -c 'import sys; sys.exit(sys.version_info < (3, 9))' *>$null; if ($LASTEXITCODE -eq 0) { & $c -B $s commit; exit 0 } } }; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

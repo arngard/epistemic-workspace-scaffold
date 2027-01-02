@@ -1,6 +1,6 @@
 ---
 date created: 2026-04-18
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [소개]
 description: 스캐폴드의 취지, 구조, 사용법 소개
 ---
@@ -25,7 +25,9 @@ description: 스캐폴드의 취지, 구조, 사용법 소개
 (workspace-root)
 ├── AGENTS               <- 에이전트 운영 규범 (진입점은 AGENTS.md)
 ├── worklog              <- 작업 상태
-├── reference            <- 사용자가 dump한 raw 자료의 immutable 보관 영역
+├── evidence             <- 지식과 결정이 기대는 증거
+│   ├── reference        <- 밖에서 받은 원자료 (고치지 않음)
+│   └── experiments      <- 직접 시험하고 관찰한 결과의 기록
 ├── epistemic-structure  <- 코드로 표현할 수 없는 지식
 │   ├── ontology         <- 개념의 정의
 │   ├── knowledge        <- 확인한 사실

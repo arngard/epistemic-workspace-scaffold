@@ -1,6 +1,6 @@
 ---
 date created: 2026-07-06
-date modified: 2026-12-23
+date modified: 2027-01-02
 tags: [agents, 규칙, 문서관리, epistemic-rules]
 description: 문장 부호를 ASCII로 쓰는 치환 규칙, 범위 표기, 부호 자체를 가리키는 방법, 바꾸지 않는 예외
 ---
@@ -22,7 +22,7 @@ ASCII(American Standard Code for Information Interchange; 미국 정보 교환 �
 다음은 ASCII로 바꾸지 않는다. 처음 셋에서는 부호를 가리키는 원형도 둔다.
 
 - 인용 블록과 직접 인용: 사용자 발언이나 외부 텍스트를 그대로 옮긴 것. 본문 문장에 든 문서나 영상의 이름은 직접 인용이 아니므로 부호를 바꾸고, 원문 표기로 찾아야 하면 링크를 함께 둔다.
-- 레퍼런스: `reference/` 아래 원본과 인용한 외부 자료.
+- 레퍼런스: `evidence/reference/` 아래 원본과 인용한 외부 자료.
 - UI 구현체: 화면에 표시되는 문자열을 담은 코드와 리소스.
 - 백틱 안의 코드, 명령, 파일명, 식별자.
 - 코드 블록이나 인라인 코드의 box-drawing 문자(U+2500 - U+257F). 디렉토리 트리처럼 정렬이 의미를 갖는 고정폭 표현에서 쓴다.

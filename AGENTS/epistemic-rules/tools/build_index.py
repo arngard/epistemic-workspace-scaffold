@@ -4,7 +4,7 @@
 _index_core.render_all이 만든 색인 쪽을 디스크와 비교해 내용이 다른 쪽만
 쓰고, 색인 폴더마다 필요한 쪽보다 뒤의 INDEX<n>.md를 지운다. 색인 폴더가
 아니게 된 폴더(순차 분류 선언의 하위, AGENTS.md를 지운 폴더)에 남은 생성
-쪽도 지운다. reference/ 자료 폴더 안은 건드리지 않는다. 생성 진입점은
+쪽도 지운다. evidence/reference/ 자료 폴더 안은 건드리지 않는다. 생성 진입점은
 이 파일 하나다. 렌더링은 _index_core, 대조 검사는 감사가 맡는다.
 규칙의 원본은 AGENTS/epistemic-rules/folder-index.md다.
 

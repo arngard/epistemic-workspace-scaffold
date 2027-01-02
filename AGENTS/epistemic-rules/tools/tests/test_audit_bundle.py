@@ -99,7 +99,7 @@ class ManifestTest(BundleCase):
         self.assertEqual(self.identity(), [])
 
     def test_reference_copy_ignored(self):
-        self.write("reference/raw/AGENTS/epistemic-rules.md", "x")
+        self.write("evidence/reference/raw/AGENTS/epistemic-rules.md", "x")
         self.assertEqual(self.identity(), [])
 
     def test_implementation_clone_ignored(self):
@@ -107,11 +107,11 @@ class ManifestTest(BundleCase):
         self.assertEqual(self.identity(), [])
 
     def test_top_level_norms_folders_listed(self):
-        self.write("reference/AGENTS/epistemic-rules.md", FM_SRC)
+        self.write("evidence/reference/AGENTS/epistemic-rules.md", FM_SRC)
         self.write("implementation/AGENTS/epistemic-rules/c.md", FM_SRC)
         rels = [p.relative_to(self.root).as_posix()
                 for p in bundle_files(self.root)]
-        self.assertIn("reference/AGENTS/epistemic-rules.md", rels)
+        self.assertIn("evidence/reference/AGENTS/epistemic-rules.md", rels)
         self.assertIn("implementation/AGENTS/epistemic-rules/c.md", rels)
 
     def test_nested_repo_ignored(self):
@@ -348,18 +348,18 @@ class MaterialScopeTest(BundleCase):
         # 자료 폴더 안의 사본과 클론은 두 검사 모두 보지 않고, 자료 폴더의
         # 규범 폴더는 두 검사 모두 본다. 새 문서는 출처 태그가 없고 목록에도
         # 없으므로, 보는 문서마다 두 검사가 위반을 1건씩 낸다.
-        for rel in ("reference/raw/AGENTS/epistemic-rules/a.md",
-                    "reference/raw/AGENTS/epistemic-rules.md",
+        for rel in ("evidence/reference/raw/AGENTS/epistemic-rules/a.md",
+                    "evidence/reference/raw/AGENTS/epistemic-rules.md",
                     "implementation/p/AGENTS/epistemic-rules.md",
                     "implementation/p/AGENTS/epistemic-rules/c.md",
-                    "reference/AGENTS/epistemic-rules/b.md",
+                    "evidence/reference/AGENTS/epistemic-rules/b.md",
                     "implementation/AGENTS/epistemic-rules.md",
-                    "reference/AGENTS.md", "implementation/AGENTS.md"):
+                    "evidence/reference/AGENTS.md", "implementation/AGENTS.md"):
             self.write(rel, FM_NO_SRC)
         seen29 = {f.path for f in check_source_tags(self.root)
                   if f.severity == VIOLATION}
         seen30 = set(self.paths(VIOLATION))
-        expected = {"reference/AGENTS/epistemic-rules/b.md",
+        expected = {"evidence/reference/AGENTS/epistemic-rules/b.md",
                     "implementation/AGENTS/epistemic-rules.md"}
         self.assertEqual(seen29, expected)
         self.assertEqual(seen30, expected)
