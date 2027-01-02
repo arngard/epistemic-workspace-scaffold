@@ -1,6 +1,6 @@
 ---
 date created: 2026-12-20
-date modified: 2026-12-20
+date modified: 2027-01-02
 tags: [ontology, epistemic-rules]
 description: 관계 문서의 절 구성(관계, 조건, 이유, 근거 자료)과 작성 규칙
 ---
@@ -25,7 +25,7 @@ description: 관계 문서의 절 구성(관계, 조건, 이유, 근거 자료)�
 
 ### 조건
 
-관계가 생기거나 풀리는 조건이 있는지 따져 보고, 있으면 관계를 이해하는 데 필요한 만큼 쓴다. 처리 규칙과 수치는 specification에 두고 `see:`로 안내한다. 없으면 절을 쓰지 않는다.
+관계가 생기거나 풀리는 조건이 있는지 따져 보고, 있으면 관계를 이해하는 데 필요한 만큼 쓴다. 처리 규칙과 수치는 specification에 두고 [세부 링크](../../../AGENTS/epistemic-rules/category-links.md)로 안내한다. 없으면 절을 쓰지 않는다.
 
 ### 이유
 
