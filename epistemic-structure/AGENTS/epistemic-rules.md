@@ -1,6 +1,6 @@
 ---
 date created: 2026-10-26
-date modified: 2026-12-29
+date modified: 2027-01-02
 tags: [epistemic-structure, epistemic-rules]
 description: 다섯 범주를 가르는 판별 규칙과, 한 주제가 여러 범주에 걸칠 때 내용을 나누고 잇는 규칙
 ---
@@ -24,5 +24,5 @@ description: 다섯 범주를 가르는 판별 규칙과, 한 주제가 여러 �
 한 주제가 여러 범주에 걸치면 내용마다 위 규칙으로 정한 한 범주에만 두고 나머지는 링크한다.
 
 - 다른 범주는 온톨로지의 표제어를 쓰고 다시 정의하지 않는다. 용어 링크는 첫 등장에 걸고, 그 뒤에도 다른 뜻으로 읽힐 수 있는 자리에는 다시 건다. 상위 문서(`X.md`)가 이미 링크한 표제어는 그 하위 문서(`X/Y.md`)의 첫 등장에서 생략할 수 있다.
-- 근거 링크(`ref:`, `sub:`, 근거를 밝히는 본문 링크)는 증거, `knowledge/`, `direction/`, `strategy/`, `ontology/`, `specification/`, 구현 순서에서 뒤의 것이 앞의 것을 가리킨다. 앞의 것이 뒤의 것을 안내할 때는 세부 링크를 쓰고 따로 두면 `see:`를 단다.
+- 근거 링크(용어 링크나 출처 표기가 아닌 `ref:`와 `sub:`, 근거를 밝히는 본문 링크)는 증거, `knowledge/`, `direction/`, `strategy/`, `ontology/`, `specification/`, 구현 순서에서 뒤의 것이 앞의 것을 가리킨다. 앞의 것이 뒤의 것을 안내할 때는 세부 링크를 쓰고 따로 두면 `see:`를 단다.
 - 링크의 종류나 방향이 모호하면 [category-links.md](epistemic-rules/category-links.md)를 읽는다.
